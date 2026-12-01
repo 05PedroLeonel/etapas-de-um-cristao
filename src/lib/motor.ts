@@ -9,13 +9,13 @@
 import { b64u, deB64u, deUtf8, utf8 } from "./b64.ts";
 import * as A from "./armazenamento.ts";
 import {
-  abrirCofre,
+  abrirAlgumCofre,
   chaveDaCelula,
+  cofresDe,
   fecharCofre,
   pidDe,
   type Celula,
   type ChavesPublicasLider,
-  type Cofre,
   type SegredosLider,
 } from "./celula.ts";
 import * as C from "./crypto.ts";
@@ -319,7 +319,7 @@ export class Motor {
   private inscricoes(): string[] {
     const t = this.t;
     if (this.papel === "lider") return [`${t.base}/#`];
-    const lista = [t.cfg, t.cont, t.aprov, `${t.base}/perfil/+`, t.pres];
+    const lista = [t.cfg, t.cont, t.aprov, `${t.base}/perfil/+`, `${t.base}/lib/+`, t.pres];
     if (this.papel === "jogador" && this.eu) {
       const p = this.eu.pid;
       lista.push(t.priv(p), `${t.base}/resp/${p}/+`, `${t.base}/lider/${p}/#`);
@@ -330,7 +330,7 @@ export class Motor {
   /** Bate com as inscrições: só assim dá para saber se o relay "perdeu" algo. */
   private interessa(c: Classificado): boolean {
     if (this.papel === "lider") return true;
-    if (c.tipo === "cfg" || c.tipo === "cont" || c.tipo === "aprov" || c.tipo === "perfil") return true;
+    if (c.tipo === "cfg" || c.tipo === "cont" || c.tipo === "aprov" || c.tipo === "perfil" || c.tipo === "lib") return true;
     if (this.papel === "jogador" && this.eu && c.pid === this.eu.pid)
       return c.tipo === "priv" || c.tipo === "resp" || c.tipo === "lider" || c.tipo === "lresp";
     return false;
@@ -459,6 +459,7 @@ export class Motor {
       }
       case "cont":
       case "aprov":
+      case "lib":
       case "gab":
       case "lider":
       case "lresp": {
@@ -590,6 +591,7 @@ export class Motor {
       case "cfg":
       case "cont":
       case "aprov":
+      case "lib":
       case "perfil":
       case "pres":
         return Promise.resolve(this.chaveCel);
@@ -863,14 +865,16 @@ export class Motor {
     this.salvarAgora();
   }
 
+  /** Tenta a senha em todos os cofres (uma senha por líder). */
   async entrarComoLider(senha: string): Promise<"ok" | "senha" | "sem-config"> {
-    const cofre = valor<Cofre>(this.docs.get(this.t.cfg), "vault");
+    const cofres = cofresDe(this.docs.get(this.t.cfg));
     const lk = this.chavesPublicasLider();
-    if (!cofre || !lk) return "sem-config";
-    const s = await abrirCofre(this.celula, cofre, senha, lk);
-    if (!s) return "senha";
-    this.lider = s;
-    A.gravar(`${this.arm}.lider`, s);
+    if (!cofres.length || !lk) return "sem-config";
+    const r = await abrirAlgumCofre(this.celula, cofres, senha, lk);
+    if (!r) return "senha";
+    this.lider = r.segredos;
+    A.gravar(`${this.arm}.lider`, r.segredos);
+    A.gravar(`${this.arm}.cofre`, r.indice);
     await this.definirPapel("lider");
     return "ok";
   }
@@ -879,19 +883,42 @@ export class Motor {
     this.salvarAgora();
     this.lider = null;
     A.apagar(`${this.arm}.lider`);
+    A.apagar(`${this.arm}.cofre`);
     await this.definirPapel(this.eu ? "jogador" : null);
   }
 
+  /** Quantas senhas de líder a célula tem. */
+  quantidadeSenhas(): number {
+    return cofresDe(this.docs.get(this.t.cfg)).length;
+  }
+
+  /** Troca a senha com que este aparelho entrou (as outras senhas continuam valendo). */
   async trocarSenha(nova: string): Promise<void> {
     if (!this.lider) throw new Error("Só líderes");
-    const cofre = await fecharCofre(this.celula, this.lider, nova);
-    this.escrever(this.t.cfg, { vault: cofre });
+    const cofres = cofresDe(this.docs.get(this.t.cfg));
+    const indice = A.ler<number>(`${this.arm}.cofre`);
+    const novo = await fecharCofre(this.celula, this.lider, nova);
+    if (typeof indice === "number" && indice >= 0 && indice < cofres.length) cofres[indice] = novo;
+    else {
+      cofres.push(novo);
+      A.gravar(`${this.arm}.cofre`, cofres.length - 1);
+    }
+    this.escrever(this.t.cfg, { vaults: cofres, vault: null });
+  }
+
+  /** Cadastra mais uma senha de líder. */
+  async adicionarSenha(nova: string): Promise<void> {
+    if (!this.lider) throw new Error("Só líderes");
+    const cofres = cofresDe(this.docs.get(this.t.cfg));
+    cofres.push(await fecharCofre(this.celula, this.lider, nova));
+    this.escrever(this.t.cfg, { vaults: cofres, vault: null });
   }
 
   /** Assume o papel de líder com segredos já em mãos (quem acabou de criar a célula). */
   async assumirLideranca(segredos: SegredosLider, docs: { cfg: Doc; cont: Doc }): Promise<void> {
     this.lider = segredos;
     A.gravar(`${this.arm}.lider`, segredos);
+    A.gravar(`${this.arm}.cofre`, 0);
     this.docs.set(this.t.cfg, docs.cfg);
     this.docs.set(this.t.cont, docs.cont);
     await this.definirPapel("lider");
@@ -990,6 +1017,14 @@ export class Motor {
       lider: this.docs.get(this.t.lider(pid)),
       lresp,
     };
+  }
+
+  /** Respostas que os líderes enviaram, por etapa. */
+  docsLib(): Map<string, Doc> {
+    const out = new Map<string, Doc>();
+    const prefixo = `${this.t.base}/lib/`;
+    for (const [t, d] of this.docs) if (t.startsWith(prefixo)) out.set(t.slice(prefixo.length), d);
+    return out;
   }
 
   gabarito(): Map<string, string> {

@@ -3,8 +3,8 @@ import { createContext, useContext, useMemo, useSyncExternalStore } from "react"
 import { montarConteudo, type Conteudo } from "../lib/conteudo";
 import { valor } from "../lib/doc";
 import type { Motor } from "../lib/motor";
-import { etapaEfetiva, montarVisao, zeramentos, type VisaoMembro } from "../lib/visao";
-import { configXp, type ConfigXp } from "../lib/xp";
+import { configPontos, type ConfigPontos } from "../lib/pontos";
+import { montarVisao, respostasLiberadas, zeramentos, type Liberada, type VisaoMembro, type Zeramentos } from "../lib/visao";
 
 const CtxMotor = createContext<Motor | null>(null);
 export const ProvedorMotor = CtxMotor.Provider;
@@ -34,11 +34,18 @@ export function useConteudo(): Conteudo {
   return useMemo(() => montarConteudo(cont), [cont]);
 }
 
-export function useConfigXp(): ConfigXp {
+export function useConfigPontos(): ConfigPontos {
   const m = useMotor();
   useVersaoDocs();
   const cfg = m.doc(m.t.cfg);
-  return useMemo(() => configXp(valor(cfg, "xp")), [cfg]);
+  return useMemo(() => configPontos(cfg), [cfg]);
+}
+
+export function useZeramentos(): Zeramentos {
+  const m = useMotor();
+  useVersaoDocs();
+  const cfg = m.doc(m.t.cfg);
+  return useMemo(() => zeramentos(cfg), [cfg]);
 }
 
 export function useNomeCelula(): string {
@@ -52,51 +59,42 @@ export function useVisao(pid: string | null | undefined): VisaoMembro | null {
   const v = useVersaoDocs();
   const conteudo = useConteudo();
   return useMemo(
-    () => (pid ? montarVisao(pid, m.docsDoMembro(pid), m.doc(m.t.aprov), m.doc(m.t.cfg), conteudo) : null),
+    () => (pid ? montarVisao(pid, m.docsDoMembro(pid), m.doc(m.t.cfg), conteudo) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pid, v, conteudo],
   );
 }
 
+/** Todos os membros da célula (o jogador só enxerga dos outros o que é público). */
 export function useMembros(): VisaoMembro[] {
   const m = useMotor();
   const v = useVersaoDocs();
   const conteudo = useConteudo();
   return useMemo(() => {
-    const aprov = m.doc(m.t.aprov);
     const cfg = m.doc(m.t.cfg);
     return m
       .perfis()
-      .map((p) => montarVisao(p.pid, m.docsDoMembro(p.pid), aprov, cfg, conteudo))
+      .map((p) => montarVisao(p.pid, m.docsDoMembro(p.pid), cfg, conteudo))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, conteudo]);
 }
 
-export interface JogadorMapa {
-  pid: string;
-  nome: string;
-  cor: string;
-  etapaId: string | null;
-  online: boolean;
-  visto: number;
+/** Respostas que os líderes enviaram nesta rodada. */
+export function useLiberadas(): Map<string, Liberada> {
+  const m = useMotor();
+  const v = useVersaoDocs();
+  return useMemo(
+    () => respostasLiberadas(m.docsLib().values(), zeramentos(m.doc(m.t.cfg))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [v],
+  );
 }
 
-export function useJogadoresMapa(): JogadorMapa[] {
+/** Respostas preparadas pelos líderes (só no aparelho de líder). */
+export function useGabarito(): Map<string, string> {
   const m = useMotor();
-  const v = useVersao();
-  const conteudo = useConteudo();
-  return useMemo(() => {
-    const aprov = m.doc(m.t.aprov);
-    const z = zeramentos(m.doc(m.t.cfg));
-    return m.perfis().map(({ pid, perfil, doc }) => ({
-      pid,
-      nome: perfil.nome,
-      cor: perfil.cor,
-      etapaId: etapaEfetiva(pid, doc, aprov, z, conteudo)?.id ?? null,
-      online: m.estaOnline(pid),
-      visto: doc.visto?.[0] ?? perfil.criadoEm,
-    }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v, conteudo]);
+  const v = useVersaoDocs();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => m.gabarito(), [v]);
 }

@@ -6,11 +6,12 @@ import { abrirToken, criarGenese, tokenDoEndereco } from "./lib/celula";
 import { Motor } from "./lib/motor";
 import { RELAYS_PADRAO } from "./lib/relay";
 import { Painel } from "./lider/Painel";
-import { Entrada, TituloAnimado } from "./telas/Entrada";
+import { Entrada, Titulo } from "./telas/Entrada";
 import { Jogo } from "./telas/Jogo";
-import { ProvedorAvisos, ProvedorGanho } from "./ui/comum";
+import { ProvedorAvisos } from "./ui/comum";
 import { ProvedorMotor, useMotor, useVersao } from "./ui/contexto";
 import { tocar } from "./ui/efeitos";
+import { Faixas, Marca } from "./ui/marca";
 
 type Estado =
   | { fase: "carregando" }
@@ -88,12 +89,16 @@ export function App() {
   else if (estado.fase === "erro")
     corpo = (
       <div className="entrada">
-        <div className="entrada-conteudo">
-          <TituloAnimado />
-          <div className="entrada-cartao">
+        <Faixas />
+        <header className="entrada-topo">
+          <Marca />
+        </header>
+        <main className="entrada-conteudo">
+          <Titulo />
+          <div className="cartao entrada-cartao">
             <p className="erro">{estado.msg}</p>
           </div>
-        </div>
+        </main>
       </div>
     );
   else
@@ -103,11 +108,7 @@ export function App() {
       </div>
     );
 
-  return (
-    <ProvedorAvisos>
-      <ProvedorGanho>{corpo}</ProvedorGanho>
-    </ProvedorAvisos>
-  );
+  return <ProvedorAvisos>{corpo}</ProvedorAvisos>;
 }
 
 function Raiz() {
@@ -127,13 +128,17 @@ function SemCelula({ aoCriar }: { aoCriar: (m: Motor) => void }) {
   const pronto = nome.trim().length >= 2 && senha.length >= 8 && senha === senha2;
   return (
     <div className="entrada">
-      <div className="entrada-conteudo">
-        <TituloAnimado />
+      <Faixas />
+      <header className="entrada-topo">
+        <Marca />
+      </header>
+      <main className="entrada-conteudo">
+        <Titulo />
         {!criar ? (
-          <div className="entrada-cartao surgir">
+          <div className="cartao entrada-cartao surgir">
             <h2>Entre pelo link da sua célula</h2>
             <p className="dica">
-              Este jogo é acessado só pelo link que a liderança da célula compartilha. Peça o link no grupo da sua célula.
+              O site é aberto pelo link que a liderança da célula compartilha. Peça o link no grupo da sua célula.
             </p>
             <button className="link" onClick={() => setCriar(true)}>
               <Plus size={16} /> Sou líder e quero criar uma célula nova
@@ -141,7 +146,7 @@ function SemCelula({ aoCriar }: { aoCriar: (m: Motor) => void }) {
           </div>
         ) : (
           <form
-            className="entrada-cartao surgir"
+            className="cartao entrada-cartao surgir"
             onSubmit={(e) => {
               e.preventDefault();
               if (!pronto || carregando) return;
@@ -164,7 +169,7 @@ function SemCelula({ aoCriar }: { aoCriar: (m: Motor) => void }) {
               <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} autoFocus />
             </label>
             <label className="campo">
-              <span>Senha dos líderes e LTs (mínimo 8 caracteres)</span>
+              <span>Senha de líder (mínimo 8 caracteres; dá para cadastrar outras depois)</span>
               <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" />
             </label>
             <label className="campo">
@@ -176,17 +181,15 @@ function SemCelula({ aoCriar }: { aoCriar: (m: Motor) => void }) {
               <ShieldCheck size={14} /> A senha nunca sai deste aparelho: ela tranca as chaves dos líderes num cofre
               criptografado.
             </p>
-            <button className="botao grande primario largo" disabled={!pronto || carregando}>
+            <button className="botao primario largo" disabled={!pronto || carregando}>
               {carregando ? <LoaderCircle className="girar" size={20} /> : null} Criar célula
             </button>
-            <div className="entrada-links">
-              <button type="button" className="link" onClick={() => setCriar(false)}>
-                Voltar
-              </button>
-            </div>
+            <button type="button" className="link" onClick={() => setCriar(false)}>
+              Voltar
+            </button>
           </form>
         )}
-      </div>
+      </main>
     </div>
   );
 }

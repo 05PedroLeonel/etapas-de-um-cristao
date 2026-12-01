@@ -1,20 +1,41 @@
-// Sobre e privacidade: o que fica onde, sem promessas vagas.
+// Sobre e privacidade: como funciona e o que fica onde, sem promessas vagas.
 import { Folha } from "../ui/comum";
 
 export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   return (
     <Folha aberta={aberto} aoFechar={aoFechar} titulo="Sobre e privacidade" larga>
       <div className="texto-longo">
-        <h2>Sobre o jogo</h2>
+        <h2>Como funciona</h2>
         <p>
-          <strong>Etapas de um Cristão</strong> é um jogo de discipulado para a célula. Ser cristão não se resume a
-          frequentar a igreja, participar da célula ou conhecer histórias bíblicas: envolve transformação, amadurecimento e
-          uma vida que reflete Cristo nos detalhes.
+          <strong>Etapas de um Cristão</strong> é um apoio para o discipulado na célula. Ser cristão não se resume a
+          frequentar a igreja ou conhecer histórias bíblicas: envolve transformação e uma vida que reflete Cristo nos
+          detalhes.
         </p>
+        <ol>
+          <li>Você coloca o seu nome e escolhe a etapa em que acha que está.</li>
+          <li>As perguntas aparecem uma de cada vez. Você lê em voz alta e responde na conversa.</li>
+          <li>O líder envia a resposta e ela aparece no seu celular. Aí você segue para a próxima.</li>
+          <li>
+            No fim da etapa vem a pergunta final: se a sua vida hoje está de acordo com cada um daqueles pontos. A
+            resposta dá pontos.
+          </li>
+        </ol>
         <p>
-          <strong>XP e nível</strong> medem participação e constância. <strong>A etapa</strong> mostra o seu momento
-          espiritual. Uma coisa não é a outra: dá para ter muito XP e estar numa etapa inicial, e está tudo bem.
+          Não existe "passar de fase": os pontos só deixam a conversa mais divertida. O importante é ser sincero.
         </p>
+        <h2>Quem vê o quê</h2>
+        <ul>
+          <li>Todos da célula veem o seu nome, o seu personagem, a sua etapa e em que pergunta você está.</li>
+          <li>
+            A sua resposta da pergunta final é criptografada de ponta a ponta: só <strong>você e os líderes</strong>{" "}
+            conseguem ler.
+          </li>
+          <li>
+            As senhas de líder não ficam no código do site: cada uma abre, no aparelho de quem digita, um cofre com as
+            chaves dos líderes.
+          </li>
+          <li>O link da célula é a chave de entrada. Compartilhe só com quem faz parte.</li>
+        </ul>
         <h2>Onde ficam os dados</h2>
         <p>Não há cadastro com e-mail, anúncios, analytics nem servidor ou banco de dados próprio.</p>
         <table className="tabela">
@@ -26,18 +47,18 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
           </thead>
           <tbody>
             <tr>
-              <td>Seu aparelho</td>
-              <td>Guarda seu jogador, suas respostas e o que você já recebeu, para você voltar direto ao mapa.</td>
+              <td>Seu celular</td>
+              <td>Guarda o seu jogador e o que você já recebeu, para você voltar direto ao caminho.</td>
             </tr>
             <tr>
-              <td>Aparelhos dos líderes</td>
-              <td>Guardam uma cópia das respostas de todos para acompanhar e responder.</td>
+              <td>Celulares dos líderes</td>
+              <td>Guardam uma cópia do andamento de todos para acompanhar no painel.</td>
             </tr>
             <tr>
               <td>Relays EMQX e Mosquitto</td>
               <td>
-                Transportam as mensagens e guardam a última versão de cada uma, sempre criptografadas. Recebem metadados
-                técnicos de conexão (como o IP).
+                Levam as mensagens entre os celulares e guardam a última versão de cada uma, sempre criptografadas.
+                Recebem dados técnicos de conexão (como o IP).
               </td>
             </tr>
             <tr>
@@ -46,30 +67,15 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
             </tr>
           </tbody>
         </table>
-        <h2>Quem vê o quê</h2>
-        <ul>
-          <li>
-            Suas respostas são criptografadas de ponta a ponta: só <strong>você e os líderes</strong> conseguem ler.
-          </li>
-          <li>Os outros jogadores veem apenas seu nome, sua cor, sua etapa e se você está online.</li>
-          <li>O gabarito dos líderes nunca chega aos jogadores.</li>
-          <li>
-            A senha de líder não fica no código do site: ela abre, no aparelho de quem digita, um cofre com as chaves dos
-            líderes.
-          </li>
-          <li>O link da célula é a chave de entrada. Compartilhe só com quem faz parte.</li>
-        </ul>
         <h2>Limites, com sinceridade</h2>
         <ul>
           <li>
-            Os relays são serviços públicos e gratuitos, sem garantia de funcionamento. Se um falhar, o outro segue; se os
-            dois perderem as mensagens guardadas, os aparelhos reenviam sozinhos o que tiverem.
+            Os relays são serviços públicos e gratuitos, sem garantia de funcionamento. Se um falhar, o outro segue.
           </li>
           <li>
-            Limpar os dados do navegador apaga seu jogador deste aparelho. Guarde o <strong>código de recuperação</strong>{" "}
-            do seu perfil.
+            Limpar os dados do navegador apaga o seu jogador deste celular. Guarde o <strong>código de recuperação</strong>{" "}
+            (toque no seu personagem, no alto da tela).
           </li>
-          <li>Evite escrever dados sensíveis de terceiros nas respostas.</li>
         </ul>
         <p className="dica pequena">
           Forma de conectar os celulares inspirada no jogo Dizisso (github.com/viniciusrp64/dizisso).

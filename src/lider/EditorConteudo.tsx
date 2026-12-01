@@ -36,7 +36,7 @@ export function EditorConteudo() {
       ordem,
     });
     tocar("ok");
-    avisar({ texto: "Etapa criada no fim da trilha.", tipo: "ok" });
+    avisar({ texto: "Etapa criada no fim do caminho.", tipo: "ok" });
   };
   return (
     <div className="editor">
@@ -60,7 +60,7 @@ export function EditorConteudo() {
         titulo="Remover etapa?"
         texto={
           <p>
-            A etapa <strong>{remover?.nome}</strong> e as missões dela somem do mapa para todos. Quem votou nela fica sem
+            A etapa <strong>{remover?.nome}</strong> e as partes dela somem do caminho para todos. Quem estava nela fica sem
             etapa até escolher outra.
           </p>
         }
@@ -114,7 +114,7 @@ function EditorEtapa({
         <span className="lista-num">{etapa.numero}</span>
         <IconeEtapa nome={String(etapa.icone)} tamanho={24} />
         <strong>{etapa.nome}</strong>
-        <small>{etapa.pontos.length} missões</small>
+        <small>{etapa.pontos.length} partes</small>
         <ChevronDown size={18} />
       </summary>
       <form
@@ -190,7 +190,7 @@ function EditorEtapa({
           <EditorPonto key={p.id} ponto={p} anterior={etapa.pontos[i - 1]} proximo={etapa.pontos[i + 1]} />
         ))}
         <button className="botao secundario largo" onClick={novaMissao}>
-          <Plus size={18} /> Adicionar missão
+          <Plus size={18} /> Adicionar parte
         </button>
       </div>
     </details>
@@ -261,7 +261,7 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
     tocar("ok");
     setSalvo(true);
     setTimeout(() => setSalvo(false), 2000);
-    avisar({ texto: `Missão ${f.palavra.toUpperCase()} salva.`, tipo: "ok" });
+    avisar({ texto: `Parte ${f.palavra.toUpperCase()} salva.`, tipo: "ok" });
   };
 
   const moverPergunta = (i: number, d: -1 | 1) => {
@@ -289,11 +289,11 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
       >
         <div className="linha-campos">
           <label className="campo">
-            <span>Palavra do ponto</span>
+            <span>Palavra da parte</span>
             <input value={f.palavra} onChange={(e) => setF({ ...f, palavra: e.target.value })} maxLength={40} />
           </label>
           <label className="campo">
-            <span>Ícone da medalha</span>
+            <span>Ícone</span>
             <select value={f.icone} onChange={(e) => setF({ ...f, icone: e.target.value })}>
               {Object.keys(ICONES_PONTO).map((n) => (
                 <option key={n} value={n}>
@@ -359,7 +359,7 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
           </button>
         </fieldset>
         <fieldset className="editor-perguntas">
-          <legend>Cards extras (opcional, deslizáveis na missão)</legend>
+          <legend>Cards extras (opcional, aparecem na pergunta)</legend>
           <label className="campo">
             <span>Título dos cards</span>
             <input
@@ -412,7 +412,7 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
             className="botao secundario pequeno"
             disabled={!anterior}
             onClick={() => anterior && Acoes.trocarOrdem(m, "ponto", ponto, anterior)}
-            aria-label="Subir missão"
+            aria-label="Subir parte"
           >
             <ArrowUp size={16} />
           </button>
@@ -421,7 +421,7 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
             className="botao secundario pequeno"
             disabled={!proximo}
             onClick={() => proximo && Acoes.trocarOrdem(m, "ponto", ponto, proximo)}
-            aria-label="Descer missão"
+            aria-label="Descer parte"
           >
             <ArrowDown size={16} />
           </button>
@@ -429,20 +429,20 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
             <Trash2 size={16} /> Remover
           </button>
           <button className="botao primario pequeno" disabled={!mudou && !salvo}>
-            {salvo ? <Check size={16} /> : null} {salvo ? "Salvo" : "Salvar missão"}
+            {salvo ? <Check size={16} /> : null} {salvo ? "Salvo" : "Salvar parte"}
           </button>
         </div>
       </form>
       <Confirmar
         aberto={remover}
-        titulo="Remover missão?"
+        titulo="Remover parte?"
         texto={
           <p>
-            A missão <strong>{ponto.palavra}</strong> some para todos. As respostas já dadas ficam guardadas, mas deixam de
-            aparecer.
+            A parte <strong>{ponto.palavra}</strong> e as perguntas dela somem para todos. As respostas finais já dadas
+            continuam valendo.
           </p>
         }
-        confirmar="Remover missão"
+        confirmar="Remover parte"
         perigo
         aoConfirmar={() => {
           Acoes.apagarConteudo(m, "ponto", ponto.id);

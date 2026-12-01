@@ -1,5 +1,5 @@
-// Componentes compartilhados: avatar, barras, folhas (bottom sheets), modais, avisos.
-import { BookOpen, ChevronLeft, Copy, Star, X } from "lucide-react";
+// Componentes compartilhados: personagem, folhas (bottom sheets), modais, avisos.
+import { BookOpen, ChevronLeft, Copy, X } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -12,10 +12,19 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { referenciaCompleta } from "../lib/biblia";
-import { SELOS, type Resultado } from "../lib/xp";
 import { tocar } from "./efeitos";
 
-export const CORES_AVATAR = ["#E0662F", "#F2C14E", "#2EC4B6", "#5AA9E6", "#8E7CF0", "#F06D8C", "#7BD389", "#B5835A"];
+/** Cores dos personagens: verde, branco e cinzas primeiro (a cara da Central), depois tons para diferenciar. */
+export const CORES_PERSONAGEM = [
+  "#00E067",
+  "#FFFFFF",
+  "#9E9E9E",
+  "#7DFFB6",
+  "#5FD3E8",
+  "#FFD166",
+  "#FF8A65",
+  "#B39DDB",
+];
 
 export function iniciais(nome: string): string {
   const p = nome.trim().split(/\s+/).filter(Boolean);
@@ -39,12 +48,17 @@ export function corTexto(hex: string): string {
 
 export const estilo = (o: Record<string, string | number | undefined>): CSSProperties => o as CSSProperties;
 
-export function Avatar({
+export const primeiroNome = (nome: string): string => nome.trim().split(/\s+/)[0] || nome;
+
+/** Personagem simples (cabeça e corpo) na cor que o jogador escolheu, com a inicial no peito. */
+export function Personagem({
   nome,
   cor,
   tamanho = 40,
   online,
   voce,
+  feito,
+  rotulo,
   className = "",
 }: {
   nome: string;
@@ -52,17 +66,33 @@ export function Avatar({
   tamanho?: number;
   online?: boolean;
   voce?: boolean;
+  /** mostra um "check" (terminou a etapa) */
+  feito?: boolean;
+  /** texto embaixo (ex.: o primeiro nome) */
+  rotulo?: string;
   className?: string;
 }) {
+  const inicial = [...nome.trim()][0]?.toUpperCase() ?? "?";
   return (
     <span
-      className={`avatar ${online ? "online" : ""} ${voce ? "voce" : ""} ${className}`}
-      style={estilo({ "--cor": cor, "--tam": `${tamanho}px`, color: corTexto(cor) })}
+      className={`personagem ${voce ? "voce" : ""} ${className}`}
+      style={estilo({ "--cor": cor, "--tam": `${tamanho}px` })}
       title={nome}
-      aria-label={`${nome}${online ? " (online agora)" : ""}`}
       role="img"
+      aria-label={`${nome}${voce ? " (você)" : ""}${online ? ", online agora" : ""}${feito ? ", terminou" : ""}`}
     >
-      {iniciais(nome)}
+      <span className="personagem-figura">
+        <svg viewBox="0 0 40 48" aria-hidden="true">
+          <circle cx="20" cy="11" r="9" />
+          <path d="M4 47.5C4 34.5 11 26.5 20 26.5S36 34.5 36 47.5Z" />
+          <text x="20" y="42" textAnchor="middle" fill={corTexto(cor)}>
+            {inicial}
+          </text>
+        </svg>
+        {online && <span className="personagem-online" />}
+        {feito && <span className="personagem-feito">✓</span>}
+      </span>
+      {rotulo && <span className="personagem-rotulo">{rotulo}</span>}
     </span>
   );
 }
@@ -307,7 +337,7 @@ export function Confirmar({
 interface Aviso {
   id: number;
   texto: string;
-  tipo?: "ok" | "erro" | "info" | "xp";
+  tipo?: "ok" | "erro" | "info";
   acao?: { rotulo: string; fazer: () => void };
 }
 type Avisar = (a: Omit<Aviso, "id"> & { duracao?: number }) => void;
@@ -327,7 +357,6 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
         <div className="avisos" aria-live="polite">
           {lista.map((a) => (
             <div key={a.id} className={`aviso ${a.tipo ?? "info"}`} role="status">
-              {a.tipo === "xp" && <Star size={18} fill="currentColor" />}
               <span>{a.texto}</span>
               {a.acao && (
                 <button
@@ -349,38 +378,6 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
 }
 
 export const useAvisar = (): Avisar => useContext(CtxAvisos);
-
-// ------------------------------------------------------------------ XP flutuante
-
-const CtxGanho = createContext<(valor: number) => void>(() => {});
-
-export function ProvedorGanho({ children }: { children: ReactNode }) {
-  const [itens, setItens] = useState<Array<{ id: number; valor: number }>>([]);
-  const mostrar = useCallback((valor: number) => {
-    if (valor <= 0) return;
-    tocar("xp");
-    const id = Math.random();
-    setItens((l) => [...l, { id, valor }]);
-    setTimeout(() => setItens((l) => l.filter((x) => x.id !== id)), 1600);
-  }, []);
-  return (
-    <CtxGanho.Provider value={mostrar}>
-      {children}
-      {createPortal(
-        <div className="ganhos" aria-live="polite">
-          {itens.map((i) => (
-            <div key={i.id} className="ganho">
-              <Star size={20} fill="currentColor" /> +{i.valor} XP
-            </div>
-          ))}
-        </div>,
-        document.body,
-      )}
-    </CtxGanho.Provider>
-  );
-}
-
-export const useGanho = () => useContext(CtxGanho);
 
 // ------------------------------------------------------------------ pedaços
 
@@ -411,10 +408,6 @@ export function Cabecalho({
       {direita}
     </header>
   );
-}
-
-export function Selo({ resultado, pequeno }: { resultado: Resultado; pequeno?: boolean }) {
-  return <span className={`selo selo-${resultado} ${pequeno ? "pequeno" : ""}`}>{SELOS[resultado].selo}</span>;
 }
 
 /** Chip de versículo: ao tocar, mostra a referência completa para ler na própria Bíblia. */

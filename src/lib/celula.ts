@@ -3,15 +3,16 @@
 // Link: .../#c=<chave da célula (32 bytes)>.<impressão da chave de assinatura dos líderes (16 bytes)>
 // - a chave da célula cifra o que é público dentro da célula (mapa, conteúdo);
 // - a impressão fixa quem são os líderes: ninguém consegue se passar por líder trocando a configuração;
-// - a senha de líder abre o cofre (PBKDF2 + AES-GCM) com as chaves privadas dos líderes.
+// - cada senha de líder abre um cofre (PBKDF2 + AES-GCM) com as chaves privadas dos líderes.
+//   Pode haver várias senhas (um cofre para cada), todas abrindo as mesmas chaves.
 //   A senha nunca fica no código nem trafega: só quem a digita consegue abrir o cofre.
 import { b64u, deB64u, deUtf8, hex, juntar, utf8, type Bytes } from "./b64.ts";
 import * as C from "./crypto.ts";
 import { conteudoInicial } from "./conteudo.ts";
-import { agora, type Doc } from "./doc.ts";
+import { agora, valor, type Doc } from "./doc.ts";
 import { selar, type Envelope } from "./envelope.ts";
+import { PONTOS_PADRAO } from "./pontos.ts";
 import { topicos } from "./topicos.ts";
-import { XP_PADRAO } from "./xp.ts";
 
 export const NS = "etapas-cristao/v1";
 
@@ -56,6 +57,17 @@ export interface Cofre {
   iv: string;
   ct: string;
   it: number;
+  /** 1 = a senha é comparada sem espaços, acentos ou maiúsculas ("Maria Silva" = "mariasilva") */
+  n?: 1;
+}
+
+/** Senha "do jeito que a pessoa digita no celular": sem espaços, sem acentos e minúscula. */
+export function normalizarSenha(senha: string): string {
+  return senha
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
 }
 
 export const ITERACOES_COFRE = 600_000;
@@ -67,9 +79,9 @@ async function chaveDoCofre(celula: Celula, senha: string, sal: Bytes, it: numbe
 
 export async function fecharCofre(celula: Celula, segredos: SegredosLider, senha: string): Promise<Cofre> {
   const sal = C.aleatorio(16);
-  const chave = await chaveDoCofre(celula, senha, sal, ITERACOES_COFRE);
+  const chave = await chaveDoCofre(celula, normalizarSenha(senha), sal, ITERACOES_COFRE);
   const { iv, ct } = await C.cifrar(chave, utf8(JSON.stringify(segredos)), "cofre-lider");
-  return { sal: b64u(sal), iv, ct, it: ITERACOES_COFRE };
+  return { sal: b64u(sal), iv, ct, it: ITERACOES_COFRE, n: 1 };
 }
 
 export async function abrirCofre(
@@ -80,7 +92,7 @@ export async function abrirCofre(
 ): Promise<SegredosLider | null> {
   if (!cofre || typeof cofre.it !== "number" || cofre.it < 100_000 || cofre.it > 5_000_000) return null;
   try {
-    const chave = await chaveDoCofre(celula, senha, deB64u(cofre.sal), cofre.it);
+    const chave = await chaveDoCofre(celula, cofre.n === 1 ? normalizarSenha(senha) : senha, deB64u(cofre.sal), cofre.it);
     const s = JSON.parse(deUtf8(await C.decifrar(chave, cofre, "cofre-lider"))) as SegredosLider;
     if (!s?.sig?.d || !s.dh?.d || typeof s.lk !== "string") return null;
     if (s.sig.x !== publicas.sig.x || s.sig.y !== publicas.sig.y) return null;
@@ -88,6 +100,33 @@ export async function abrirCofre(
   } catch {
     return null;
   }
+}
+
+/** Cofres da configuração: a lista nova ("vaults") ou o cofre único das células antigas ("vault"). */
+export function cofresDe(cfg: Doc | undefined): Cofre[] {
+  const lista = valor<unknown>(cfg, "vaults");
+  const brutos = Array.isArray(lista) ? lista : [valor<unknown>(cfg, "vault")];
+  return brutos.filter(
+    (c): c is Cofre =>
+      !!c &&
+      typeof c === "object" &&
+      typeof (c as Cofre).sal === "string" &&
+      typeof (c as Cofre).iv === "string" &&
+      typeof (c as Cofre).ct === "string" &&
+      typeof (c as Cofre).it === "number",
+  );
+}
+
+/** Tenta a senha em todos os cofres ao mesmo tempo. Devolve os segredos e qual cofre abriu. */
+export async function abrirAlgumCofre(
+  celula: Celula,
+  cofres: Cofre[],
+  senha: string,
+  publicas: ChavesPublicasLider,
+): Promise<{ segredos: SegredosLider; indice: number } | null> {
+  const r = await Promise.all(cofres.map((c) => abrirCofre(celula, c, senha, publicas)));
+  const indice = r.findIndex((s) => !!s);
+  return indice >= 0 ? { segredos: r[indice] as SegredosLider, indice } : null;
 }
 
 /** Identificador público do jogador: derivado da chave de assinatura dele. */
@@ -103,8 +142,10 @@ export interface Genese {
   envelopes: { cfg: Envelope; cont: Envelope };
 }
 
-/** Cria uma célula nova: chaves, cofre com a senha e o conteúdo inicial, já selados. */
-export async function criarGenese(nome: string, senha: string, autor = "genese"): Promise<Genese> {
+/** Cria uma célula nova: chaves, um cofre para cada senha de líder e o conteúdo inicial, já selados. */
+export async function criarGenese(nome: string, senhas: string | string[], autor = "genese"): Promise<Genese> {
+  const lista = (Array.isArray(senhas) ? senhas : [senhas]).filter((s) => normalizarSenha(s).length > 0);
+  if (!lista.length) throw new Error("Informe pelo menos uma senha de líder");
   const chave = C.aleatorio(32);
   const sig = await C.gerarParAssinatura();
   const dh = await C.gerarParDh();
@@ -112,13 +153,14 @@ export async function criarGenese(nome: string, senha: string, autor = "genese")
   const celula = await abrirToken(`${b64u(chave)}.${b64u(fp)}`);
   const segredos: SegredosLider = { sig: sig.priv, dh: dh.priv, lk: b64u(C.aleatorio(32)) };
   const publicas: ChavesPublicasLider = { sig: sig.pub, dh: dh.pub };
-  const cofre = await fecharCofre(celula, segredos, senha);
+  const cofres: Cofre[] = [];
+  for (const senha of lista) cofres.push(await fecharCofre(celula, segredos, senha));
   const t = agora();
   const cfg: Doc = {
     nome: [t, autor, nome],
     lkeys: [t, autor, publicas],
-    vault: [t, autor, cofre],
-    xp: [t, autor, XP_PADRAO],
+    vaults: [t, autor, cofres],
+    pontos: [t, autor, PONTOS_PADRAO],
     criadoEm: [t, autor, Date.now()],
   };
   const cont: Doc = {};

@@ -1,97 +1,55 @@
-// Tela de entrada: "Você é líder ou LT?" → senha (líder) ou criação do jogador.
-import { KeyRound, LoaderCircle, LockKeyhole, ShieldCheck, Wifi, WifiOff } from "lucide-react";
+// Tela de entrada: o membro coloca o nome e escolhe a cor do personagem.
+// Líderes entram por "Sou líder", com uma das senhas de líder.
+import { KeyRound, LoaderCircle, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as A from "../lib/armazenamento";
-import { Avatar, CORES_AVATAR, estilo, Modal } from "../ui/comum";
+import { CORES_PERSONAGEM, estilo, Modal, Personagem } from "../ui/comum";
 import { useMotor, useNomeCelula, useVersao } from "../ui/contexto";
 import { tocar, vibrar } from "../ui/efeitos";
+import { Faixas, Marca, StatusConexao } from "../ui/marca";
 import { Sobre } from "./Sobre";
 
 const MAX_TENTATIVAS = 5;
 const JANELA = 60_000;
 
-export function TituloAnimado({ pequeno }: { pequeno?: boolean }) {
-  const palavras = ["ETAPAS", "DE", "UM", "CRISTÃO"];
+export function Titulo() {
   return (
-    <div className={`titulo-jogo ${pequeno ? "pequeno" : ""}`}>
-      <h1 aria-label="Etapas de um Cristão">
-        {palavras.map((p, i) => (
-          <span key={p} className="titulo-palavra" style={estilo({ "--i": i })} aria-hidden="true">
-            {p}
-          </span>
-        ))}
-      </h1>
-      <p className="subtitulo-jogo">Ser cristão nos detalhes</p>
+    <div className="titulo-hero">
+      <h1>Etapas de um Cristão</h1>
+      <p>Ser cristão nos detalhes.</p>
     </div>
   );
 }
 
-export function StatusConexao({ compacto }: { compacto?: boolean }) {
-  const m = useMotor();
-  useVersao();
-  const { conectados, total } = m.conexao;
-  const ok = conectados > 0;
-  if (compacto)
-    return (
-      <span
-        className={`status-conexao compacto ${ok ? "ok" : "off"}`}
-        role="img"
-        aria-label={ok ? "Ao vivo" : "Conectando"}
-        title={ok ? `Ao vivo (${conectados} de ${total} relays)` : "Conectando…"}
-      />
-    );
-  return (
-    <span className={`status-conexao ${ok ? "ok" : "off"}`} title={`${conectados} de ${total} relays conectados`}>
-      {ok ? <Wifi size={14} /> : <WifiOff size={14} />}
-      {ok ? "Ao vivo" : "Conectando…"}
-    </span>
-  );
-}
-
 export function Entrada() {
-  const [passo, setPasso] = useState<"inicio" | "criar" | "recuperar">("inicio");
+  const [passo, setPasso] = useState<"criar" | "recuperar">("criar");
   const [senhaAberta, setSenhaAberta] = useState(false);
   const [sobre, setSobre] = useState(false);
   const nome = useNomeCelula();
   return (
     <div className="entrada">
-      <div className="entrada-conteudo">
-        <TituloAnimado />
-        {passo === "inicio" && (
-          <div className="entrada-cartao surgir">
-            <p className="pergunta-lider">Você é líder ou LT?</p>
-            <div className="sim-nao">
-              <button
-                className="botao grande primario"
-                onClick={() => {
-                  tocar("toque");
-                  setSenhaAberta(true);
-                }}
-              >
-                SIM
-              </button>
-              <button
-                className="botao grande claro"
-                onClick={() => {
-                  tocar("toque");
-                  setPasso("criar");
-                }}
-              >
-                NÃO
-              </button>
-            </div>
-          </div>
+      <Faixas />
+      <header className="entrada-topo">
+        <Marca />
+        <button className="botao contorno pequeno" onClick={() => setSenhaAberta(true)}>
+          <KeyRound size={16} /> Sou líder
+        </button>
+      </header>
+      <main className="entrada-conteudo">
+        <Titulo />
+        {passo === "criar" ? (
+          <CriarJogador recuperar={() => setPasso("recuperar")} />
+        ) : (
+          <Recuperar voltar={() => setPasso("criar")} />
         )}
-        {passo === "criar" && <CriarJogador voltar={() => setPasso("inicio")} recuperar={() => setPasso("recuperar")} />}
-        {passo === "recuperar" && <Recuperar voltar={() => setPasso("criar")} />}
-        <footer className="entrada-rodape">
-          <span>{nome}</span>
-          <StatusConexao />
-          <button className="link" onClick={() => setSobre(true)}>
-            Sobre e privacidade
-          </button>
-        </footer>
-      </div>
+      </main>
+      <footer className="entrada-rodape">
+        <span>{nome}</span>
+        <StatusConexao />
+        <button className="link" onClick={() => setSobre(true)}>
+          Sobre e privacidade
+        </button>
+      </footer>
       <LoginLider aberto={senhaAberta} aoFechar={() => setSenhaAberta(false)} />
       <Sobre aberto={sobre} aoFechar={() => setSobre(false)} />
     </div>
@@ -102,7 +60,7 @@ function tentativasRecentes(): number[] {
   return (A.ler<number[]>("tentativas") ?? []).filter((t) => typeof t === "number" && t > Date.now() - JANELA);
 }
 
-function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
+export function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   const m = useMotor();
   useVersao();
   const [senha, setSenha] = useState("");
@@ -134,7 +92,7 @@ function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => voi
     const lista = tentativasRecentes();
     if (lista.length >= MAX_TENTATIVAS) {
       setEspera(Math.ceil((lista[0] + JANELA - Date.now()) / 1000));
-      setErro("Muitas tentativas. Respira, espera um minutinho e tenta de novo.");
+      setErro("Muitas tentativas. Espere um minutinho e tente de novo.");
       setTremer((x) => x + 1);
       return;
     }
@@ -162,9 +120,7 @@ function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => voi
       setEspera(60);
       setErro("Senha não confere. Muitas tentativas: espere um minuto para tentar de novo.");
     } else
-      setErro(
-        `Hmm, essa senha não confere. Confira com a liderança e tente de novo (${restantes} ${restantes === 1 ? "tentativa" : "tentativas"} neste minuto).`,
-      );
+      setErro(`Essa senha não confere (${restantes} ${restantes === 1 ? "tentativa" : "tentativas"} neste minuto).`);
     setSenha("");
   };
 
@@ -172,10 +128,10 @@ function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => voi
     <Modal aberto={aberto} aoFechar={aoFechar} titulo="Entrar como líder" tremer={tremer}>
       <div className="login-lider">
         <div className="login-icone">
-          <LockKeyhole size={30} />
+          <LockKeyhole size={28} />
         </div>
-        <h2 className="modal-titulo">Área dos líderes</h2>
-        <p className="modal-texto">Digite a senha de líder ou LT para abrir o painel.</p>
+        <h2 className="modal-titulo">Área do líder</h2>
+        <p className="modal-texto">Digite a sua senha de líder para abrir o painel.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -189,6 +145,7 @@ function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => voi
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               autoComplete="current-password"
+              autoCapitalize="none"
               autoFocus
               disabled={carregando || espera > 0}
             />
@@ -200,36 +157,37 @@ function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => voi
             </p>
           )}
           {!pronta && <p className="dica">Carregando a célula…</p>}
-          <button className="botao grande primario largo" disabled={!senha || carregando || espera > 0 || !pronta}>
+          <button className="botao primario largo" disabled={!senha || carregando || espera > 0 || !pronta}>
             {carregando ? (
               <>
-                <LoaderCircle className="girar" size={20} /> Abrindo o cofre…
+                <LoaderCircle className="girar" size={20} /> Abrindo…
               </>
             ) : (
               <>
-                <KeyRound size={20} /> Entrar
+                <KeyRound size={18} /> Entrar no painel
               </>
             )}
           </button>
         </form>
         <p className="dica pequena">
           <ShieldCheck size={14} /> A senha não fica guardada no site: ela só abre as chaves dos líderes neste aparelho.
+          Espaços e maiúsculas não fazem diferença.
         </p>
       </div>
     </Modal>
   );
 }
 
-function CriarJogador({ voltar, recuperar }: { voltar: () => void; recuperar: () => void }) {
+function CriarJogador({ recuperar }: { recuperar: () => void }) {
   const m = useMotor();
   const [nome, setNome] = useState("");
-  const [cor, setCor] = useState(CORES_AVATAR[Math.floor(Math.random() * CORES_AVATAR.length)]);
+  const [cor, setCor] = useState(CORES_PERSONAGEM[0]);
   const [carregando, setCarregando] = useState(false);
   const limpo = nome.replace(/\s+/g, " ").trim();
   const pronto = limpo.length >= 2;
   return (
     <form
-      className="entrada-cartao surgir"
+      className="cartao entrada-cartao surgir"
       onSubmit={(e) => {
         e.preventDefault();
         if (!pronto || carregando) return;
@@ -237,50 +195,45 @@ function CriarJogador({ voltar, recuperar }: { voltar: () => void; recuperar: ()
         void m.criarJogador(limpo.slice(0, 24), cor).then(() => tocar("ok"));
       }}
     >
-      <h2>Crie seu jogador</h2>
-      <div className="previa-avatar">
-        <Avatar nome={limpo || "?"} cor={cor} tamanho={92} />
+      <div className="entrada-personagem">
+        <Personagem nome={limpo || "?"} cor={cor} tamanho={84} />
       </div>
       <label className="campo">
-        <span>Seu nome</span>
+        <span>Qual é o seu nome?</span>
         <input
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           maxLength={24}
           autoComplete="given-name"
-          placeholder="Como te chamam na célula?"
+          placeholder="Como te chamam na célula"
           required
-          autoFocus
         />
       </label>
       <fieldset className="cores">
-        <legend>Cor do avatar</legend>
-        {CORES_AVATAR.map((c, i) => (
-          <button
-            type="button"
-            key={c}
-            className={`cor ${c === cor ? "ativa" : ""}`}
-            style={estilo({ "--c": c })}
-            aria-label={`Cor ${i + 1}`}
-            aria-pressed={c === cor}
-            onClick={() => {
-              tocar("toque");
-              setCor(c);
-            }}
-          />
-        ))}
+        <legend>Cor do seu personagem</legend>
+        <div className="cores-lista">
+          {CORES_PERSONAGEM.map((c, i) => (
+            <button
+              type="button"
+              key={c}
+              className={`cor ${c === cor ? "ativa" : ""}`}
+              style={estilo({ "--c": c })}
+              aria-label={`Cor ${i + 1}`}
+              aria-pressed={c === cor}
+              onClick={() => {
+                tocar("toque");
+                setCor(c);
+              }}
+            />
+          ))}
+        </div>
       </fieldset>
-      <button className="botao grande primario largo" disabled={!pronto || carregando}>
-        {carregando ? <LoaderCircle className="girar" size={20} /> : null} Começar a jornada
+      <button className="botao primario largo" disabled={!pronto || carregando}>
+        {carregando ? <LoaderCircle className="girar" size={20} /> : null} Entrar
       </button>
-      <div className="entrada-links">
-        <button type="button" className="link" onClick={voltar}>
-          Voltar
-        </button>
-        <button type="button" className="link" onClick={recuperar}>
-          Já jogo em outro aparelho
-        </button>
-      </div>
+      <button type="button" className="link" onClick={recuperar}>
+        Já entrei em outro celular
+      </button>
     </form>
   );
 }
@@ -292,7 +245,7 @@ function Recuperar({ voltar }: { voltar: () => void }) {
   const [carregando, setCarregando] = useState(false);
   return (
     <form
-      className="entrada-cartao surgir"
+      className="cartao entrada-cartao surgir"
       onSubmit={(e) => {
         e.preventDefault();
         setCarregando(true);
@@ -301,14 +254,15 @@ function Recuperar({ voltar }: { voltar: () => void }) {
           if (ok) tocar("ok");
           else {
             tocar("erro");
-            setErro("Esse código não funcionou. Copie de novo o código inteiro do seu perfil, no outro aparelho.");
+            setErro("Esse código não funcionou. Copie de novo o código inteiro, no outro celular.");
           }
         });
       }}
     >
-      <h2>Continuar meu jogador</h2>
+      <h2>Continuar no novo celular</h2>
       <p className="dica">
-        No aparelho antigo, abra <strong>Perfil → Código de recuperação</strong>, copie e cole aqui.
+        No celular antigo, toque no seu personagem (no alto da tela) e copie o <strong>código de recuperação</strong>.
+        Depois cole aqui.
       </p>
       <label className="campo">
         <span>Código de recuperação</span>
@@ -319,14 +273,12 @@ function Recuperar({ voltar }: { voltar: () => void }) {
           {erro}
         </p>
       )}
-      <button className="botao grande primario largo" disabled={!codigo.trim() || carregando}>
+      <button className="botao primario largo" disabled={!codigo.trim() || carregando}>
         Continuar
       </button>
-      <div className="entrada-links">
-        <button type="button" className="link" onClick={voltar}>
-          Voltar
-        </button>
-      </div>
+      <button type="button" className="link" onClick={voltar}>
+        Voltar
+      </button>
     </form>
   );
 }

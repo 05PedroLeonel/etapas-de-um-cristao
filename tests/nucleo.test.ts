@@ -3,15 +3,26 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as A from "../src/lib/acoes.ts";
 import { referenciaCompleta } from "../src/lib/biblia.ts";
-import { abrirCofre, abrirToken, chaveDaCelula, criarGenese, pidDe, tokenDoEndereco } from "../src/lib/celula.ts";
+import {
+  abrirAlgumCofre,
+  abrirCofre,
+  abrirToken,
+  chaveDaCelula,
+  cofresDe,
+  criarGenese,
+  normalizarSenha,
+  pidDe,
+  tokenDoEndereco,
+} from "../src/lib/celula.ts";
 import { montarConteudo } from "../src/lib/conteudo.ts";
 import * as C from "../src/lib/crypto.ts";
 import { agora, atrasado, mesclar, type Doc } from "../src/lib/doc.ts";
 import { abrirEnvelope, verificarEnvelope } from "../src/lib/envelope.ts";
+import { sugestaoDeResposta } from "../src/lib/gabarito.ts";
 import type { Motor } from "../src/lib/motor.ts";
+import { PONTOS_PADRAO } from "../src/lib/pontos.ts";
 import { classificar, topicos } from "../src/lib/topicos.ts";
-import { montarVisao } from "../src/lib/visao.ts";
-import { calcularSequencia, diaLocal, nivelDe, semanaIso, XP_PADRAO } from "../src/lib/xp.ts";
+import { montarVisao, passosDaEtapa, respostasLiberadas, statusDe, zeramentos } from "../src/lib/visao.ts";
 
 test("documentos convergem em qualquer ordem", () => {
   const a: Doc = { x: [1, "a", 1], y: [5, "a", "velho"] };
@@ -47,14 +58,18 @@ test("canal ECDH é igual dos dois lados e assinatura confere", async () => {
   assert.ok(!(await C.verificar(await C.importarAssinaturaPub(a.pub as JsonWebKey), sig, dados)));
 });
 
-test("gênese: senha certa abre o cofre, errada não; envelopes conferem", async () => {
-  const g = await criarGenese("Célula teste", "Senha-Forte-123");
+test("gênese com várias senhas: cada uma abre, errada não; envelopes conferem", async () => {
+  const g = await criarGenese("Célula teste", ["Senha-Forte-123", "Outra Senha Ção"]);
   const cel = await abrirToken(g.celula.token);
   assert.equal(cel.id, g.celula.id);
   assert.equal(tokenDoEndereco(`#c=${g.celula.token}`), g.celula.token);
-  const cofre = g.docs.cfg.vault[2] as Parameters<typeof abrirCofre>[1];
-  assert.ok(await abrirCofre(cel, cofre, "Senha-Forte-123", g.publicas));
-  assert.equal(await abrirCofre(cel, cofre, "senha-errada", g.publicas), null);
+  const cofres = cofresDe(g.docs.cfg);
+  assert.equal(cofres.length, 2);
+  assert.ok(await abrirCofre(cel, cofres[0], "Senha-Forte-123", g.publicas));
+  assert.ok(await abrirCofre(cel, cofres[0], "senha-forte-123", g.publicas), "não diferencia maiúsculas");
+  assert.equal((await abrirAlgumCofre(cel, cofres, "outrasenhacao", g.publicas))?.indice, 1, "sem espaços e acentos");
+  assert.equal(await abrirAlgumCofre(cel, cofres, "senha-errada", g.publicas), null);
+  assert.equal(normalizarSenha(" Maria  Silvá "), "mariasilva");
   const t = topicos(cel.base);
   const ver = await C.importarAssinaturaPub(g.publicas.sig);
   assert.ok(await verificarEnvelope(t.cfg, g.envelopes.cfg, ver));
@@ -66,36 +81,38 @@ test("gênese: senha certa abre o cofre, errada não; envelopes conferem", async
   assert.equal(conteudo.etapas[3].pontos.find((p) => p.palavra === "EXCELÊNCIA")?.extra?.cards.length, 8);
   assert.equal(conteudo.etapas[5].pontos.length, 3);
   assert.ok(conteudo.etapas.every((e) => e.pontos.every((p) => p.perguntas.length === 2)));
+  assert.ok(
+    [...conteudo.pergunta.keys()].every((id) => !!sugestaoDeResposta(id)),
+    "toda pergunta inicial tem resposta sugerida para o líder",
+  );
   assert.ok(JSON.stringify(g.envelopes.cfg).length < 90_000);
   assert.ok(JSON.stringify(g.envelopes.cont).length < 90_000);
+});
+
+test("célula antiga (um cofre só, senha exata) continua abrindo", async () => {
+  const g = await criarGenese("Antiga", "senha-antiga-123");
+  const semNormalizar = { ...cofresDe(g.docs.cfg)[0] };
+  delete semNormalizar.n;
+  const antigo: Doc = { ...g.docs.cfg, vault: [1, "x", semNormalizar] };
+  delete antigo.vaults;
+  const cofres = cofresDe(antigo);
+  assert.equal(cofres.length, 1);
+  const cel = await abrirToken(g.celula.token);
+  assert.ok(await abrirAlgumCofre(cel, cofres, "senha-antiga-123", g.publicas));
+  assert.equal(await abrirAlgumCofre(cel, cofres, "SENHA-ANTIGA-123", g.publicas), null, "antiga diferencia maiúsculas");
 });
 
 test("tópicos e referências bíblicas", () => {
   const t = topicos("ns/abc");
   assert.deepEqual(classificar("ns/abc", t.lresp("p1", "e2")), { tipo: "lresp", pid: "p1", etapa: "e2" });
-  assert.deepEqual(classificar("ns/abc", t.resp("p1", "e2")), { tipo: "resp", pid: "p1", etapa: "e2" });
+  assert.deepEqual(classificar("ns/abc", t.lib("e2")), { tipo: "lib", etapa: "e2" });
   assert.equal(classificar("ns/abc", "ns/abc/perfil/../x"), null);
   assert.equal(referenciaCompleta("1Rs 19:4-8"), "1 Reis 19:4-8");
   assert.equal(referenciaCompleta("Jo 14:6"), "João 14:6");
   assert.equal(referenciaCompleta("Êx 18:13-23"), "Êxodo 18:13-23");
 });
 
-test("níveis, semanas e sequência", () => {
-  assert.equal(nivelDe(0).nome, "Semente");
-  assert.equal(nivelDe(99).nome, "Semente");
-  assert.equal(nivelDe(100).nome, "Broto");
-  assert.equal(nivelDe(5000).nome, "Pomar");
-  assert.equal(semanaIso("2026-12-01"), "2026-W49");
-  assert.equal(semanaIso("2027-01-01"), "2026-W53");
-  const dias = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-09"];
-  const s = calcularSequencia(dias, XP_PADRAO, "2026-11-10");
-  assert.equal(s.max, 7);
-  assert.equal(s.atual, 1);
-  const xp = s.ganhos.reduce((n, g) => n + g.xp + g.bonus, 0);
-  assert.equal(xp, 8 * 10 + 50);
-});
-
-/** Motor de mentira: só o necessário para as ações rodarem sem rede. */
+/** Motor de mentira: só o necessário para as ações rodarem sem rede (aceita escrita de qualquer um). */
 async function motorFalso() {
   const g = await criarGenese("Teste", "x".repeat(12));
   const sig = await C.gerarParAssinatura();
@@ -117,92 +134,79 @@ async function motorFalso() {
       docs.set(topico, d);
     },
   };
-  m.escrever(t.perfil(pid), { p: { nome: "Ana", cor: "#E0662F", sigPub: sig.pub, dhPub: sig.pub, criadoEm: Date.now() } });
-  const visao = () => {
-    const resp = new Map<string, Doc>();
-    const lresp = new Map<string, Doc>();
-    for (const [k, d] of docs) {
-      if (k.startsWith(`${t.base}/resp/${pid}/`)) resp.set(k.split("/").pop()!, d);
-      if (k.startsWith(`${t.base}/lider/${pid}/`)) lresp.set(k.split("/").pop()!, d);
-    }
-    return montarVisao(
-      pid,
-      { perfil: docs.get(t.perfil(pid)), priv: docs.get(t.priv(pid)), resp, lider: docs.get(t.lider(pid)), lresp },
-      docs.get(t.aprov),
-      docs.get(t.cfg),
-      montarConteudo(docs.get(t.cont)),
+  m.escrever(t.perfil(pid), { p: { nome: "Ana", cor: "#00E067", sigPub: sig.pub, dhPub: sig.pub, criadoEm: Date.now() } });
+  const conteudo = () => montarConteudo(docs.get(t.cont));
+  const visao = () => montarVisao(pid, { perfil: docs.get(t.perfil(pid)), priv: docs.get(t.priv(pid)) }, docs.get(t.cfg), conteudo());
+  const liberadas = () =>
+    respostasLiberadas(
+      [...docs.entries()].filter(([k]) => k.startsWith(`${t.base}/lib/`)).map(([, d]) => d),
+      zeramentos(docs.get(t.cfg)),
     );
-  };
-  // ações do líder escrevem nos mesmos documentos
-  return { m: m as unknown as Motor, pid, visao, conteudo: montarConteudo(docs.get(t.cont)) };
+  return { m: m as unknown as Motor, visao, liberadas, conteudo: conteudo() };
 }
 
-test("jornada do jogador: XP uma vez só, missão, termômetro e avanço", async () => {
-  const { m, pid, visao, conteudo } = await motorFalso();
-  assert.equal(visao().xp.total, 0);
-  assert.equal(A.votar(m, "e1").xp, 20);
-  assert.equal(A.votar(m, "e1").xp, 0, "XP de início é uma vez só");
-  assert.equal(visao().etapaAtual, "e1");
+test("rodada: escolher etapa, esperar a resposta do líder, pergunta final e pontos", async () => {
+  const { m, visao, liberadas, conteudo } = await motorFalso();
+  assert.equal(visao().etapaId, null);
+  assert.equal(statusDe(visao(), liberadas()), "escolhendo");
 
   const e1 = conteudo.etapas[0];
-  const [q1, q2] = e1.pontos[0].perguntas;
-  let r = A.refletir(m, q1.id, "curta");
-  assert.equal(r.xp, 5);
-  assert.equal(r.missaoConcluida, false);
-  r = A.refletir(m, q1.id, "Agora uma resposta bem mais longa que vinte caracteres");
-  assert.equal(r.xp, 15, "bônus de escrita vem quando escreve 20+ caracteres");
-  r = A.refletir(m, q1.id, "Editando de novo a resposta longa, sem ganhar mais XP");
-  assert.equal(r.xp, 0);
-  r = A.refletir(m, q2.id, "");
-  assert.equal(r.xp, 5 + 25);
-  assert.equal(r.missaoConcluida, true);
+  const passos = passosDaEtapa(e1);
+  assert.equal(passos.length, 8);
+  A.escolherEtapa(m, e1.id);
   let v = visao();
-  assert.equal(v.missoes.get(e1.pontos[0].id)?.status, "concluida");
-  assert.equal(v.etapas.get("e1")?.liberado, false);
-  assert.ok(v.medalhas.some((x) => x.id === `m:${e1.pontos[0].id}`));
-  assert.ok(v.medalhas.find((x) => x.id === "s:primeira")?.ganha);
+  assert.equal(v.etapaId, e1.id);
+  assert.equal(v.posicao?.indice, 0);
+  assert.equal(v.posicao?.perguntaId, passos[0].pergunta.id);
+  assert.equal(statusDe(v, liberadas()), "esperando");
 
-  for (const p of e1.pontos.slice(1)) for (const q of p.perguntas) A.refletir(m, q.id, "");
+  // O líder envia a resposta da primeira pergunta: o membro vê.
+  A.enviarResposta(m, passos[0].pergunta.id, "  Ele morreu no meu lugar.  ");
+  assert.equal(liberadas().get(passos[0].pergunta.id)?.texto, "Ele morreu no meu lugar.");
+  assert.equal(statusDe(visao(), liberadas()), "liberada");
+
+  A.irPara(m, e1.id, passos[3].pergunta.id);
   v = visao();
-  assert.equal(v.etapas.get("e1")?.liberado, true);
+  assert.equal(v.posicao?.indice, 3);
+  assert.equal(v.posicao?.pontoId, passos[3].ponto.id);
+  assert.equal(statusDe(v, liberadas()), "esperando");
 
-  let t = A.responderTermometro(m, "e1", "metade");
-  assert.equal(t.xp, 60);
-  assert.equal(t.pedidoCriado, false);
-  t = A.responderTermometro(m, "e1", "sim_80");
-  assert.equal(t.xp, 40, "refazer paga só a diferença");
-  assert.equal(t.pedidoCriado, true);
-  t = A.responderTermometro(m, "e1", "sim_80");
-  assert.equal(t.xp, 0);
-  assert.equal(t.pedidoCriado, false, "não duplica pedido pendente");
+  A.irPara(m, e1.id, null);
+  assert.equal(statusDe(visao(), liberadas()), "final");
+  let r = A.responderFinal(m, e1.id, "metade");
+  assert.deepEqual(r, { pontos: PONTOS_PADRAO.metade, repetida: false });
+  r = A.responderFinal(m, e1.id, "sim_80");
+  assert.equal(r.repetida, true, "uma vez por rodada");
   v = visao();
-  const pedido = v.pedidos.find((p) => !p.decisao);
-  assert.ok(pedido);
-  const antes = v.xp.total;
+  assert.equal(v.pontos, PONTOS_PADRAO.metade);
+  assert.equal(v.finalDaRodada?.resultado, "metade");
+  assert.equal(statusDe(v, liberadas()), "terminou");
 
-  // líder aprova (o motor falso aceita qualquer escrita)
-  A.decidirAvanco(m, pid, pedido!.id, "e1", "aprovado", "Parabéns!");
+  // Nova rodada: volta para a 1ª pergunta, respostas enviadas somem, pontos ficam.
+  A.novaRodada(m);
   v = visao();
-  assert.equal(v.etapaAtual, "e2");
-  assert.equal(v.xp.total, antes + 200);
-  assert.ok(v.medalhas.find((x) => x.id === "s:avancou")?.ganha);
-  assert.equal(v.notificacoes.filter((n) => !n.lida).length, 1);
+  assert.equal(v.posicao?.indice, 0);
+  assert.equal(v.posicao?.concluida, false);
+  assert.equal(v.finalDaRodada, undefined);
+  assert.equal(liberadas().size, 0);
+  assert.equal(v.pontos, PONTOS_PADRAO.metade);
+  assert.equal(A.responderFinal(m, e1.id, "sim_80").pontos, PONTOS_PADRAO.sim);
+  assert.equal(visao().pontos, PONTOS_PADRAO.metade + PONTOS_PADRAO.sim);
 
-  A.responderMembro(m, pid, q1.id, "Que bom ver você crescendo!");
-  v = visao();
-  assert.equal(v.naoLidas, 2);
-  assert.equal(A.lerRespostaLider(m, q1.id).xp, 5);
-  assert.equal(A.lerRespostaLider(m, q1.id).xp, 0);
-  A.marcarLidas(m, v.notificacoes);
-  assert.equal(visao().naoLidas, 0);
-
-  A.darBonus(m, pid, 999, "Participou muito bem da célula");
-  assert.equal(visao().grants.find((g) => g.acao === "bonus")?.valor, 50, "bônus limitado ao máximo");
-
-  const xpAntes = visao().xp.total;
+  // Pontos configuráveis e zeráveis
+  A.salvarConfigPontos(m, { sim: 5, metade: 3, menos: 1 });
+  A.novaRodada(m);
+  assert.equal(A.responderFinal(m, e1.id, "menos_metade").pontos, 1);
   A.zerar(m, ["xp"]);
-  assert.equal(visao().xp.total, 0, "zerar XP");
-  assert.ok(xpAntes > 0);
-  assert.equal(visao().etapaAtual, "e2", "zerar XP não mexe na etapa");
-  assert.equal(diaLocal().length, 10);
+  assert.equal(visao().pontos, 0);
+  assert.equal(visao().etapaId, e1.id, "zerar pontos não mexe na etapa");
+
+  // Trocar de etapa vai para a primeira pergunta da nova etapa
+  const e2 = conteudo.etapas[1];
+  A.escolherEtapa(m, e2.id);
+  v = visao();
+  assert.equal(v.etapaId, e2.id);
+  assert.equal(v.posicao?.perguntaId, passosDaEtapa(e2)[0].pergunta.id);
+  A.zerar(m, ["votos"]);
+  assert.equal(visao().etapaId, null);
 });

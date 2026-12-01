@@ -1,6 +1,7 @@
 # Etapas de um Cristão
 
-**Ser cristão nos detalhes.** Um jogo de discipulado para células, cada pessoa no próprio celular.
+**Ser cristão nos detalhes.** Um apoio para deixar o discipulado na célula mais interativo, cada pessoa no próprio
+celular. Não é para "passar de fase": é para conversar.
 
 Ser cristão não se resume a frequentar a igreja, participar da célula ou conhecer histórias bíblicas. Envolve
 transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do cotidiano. A jornada tem 6 etapas:
@@ -14,15 +15,27 @@ transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do co
 
 ## Como funciona
 
-- Cada pessoa entra pelo **link da célula**, cria o jogador só com o nome (sem e-mail, sem senha) e escolhe
-  em qual etapa está hoje.
-- Cada ponto da etapa é uma **missão** com perguntas de reflexão. "Refleti sobre isso" avança; escrever a resposta
-  é opcional, vale XP bônus e o líder pode responder.
-- No fim da etapa, o **termômetro** ("A maioria dessas perguntas faz parte da sua vida?") dá o selo FIRME,
-  EM CONSTRUÇÃO ou COMEÇANDO. FIRME na etapa atual gera um pedido de avanço para a liderança.
-- **XP e nível** medem participação e constância. **A etapa** mostra o momento espiritual. Uma coisa não é a outra.
-- Os **líderes e LTs** entram com a senha e acompanham tudo em tempo real: mapa ao vivo, membros, caixa de entrada,
-  avanços, gabarito, edição do conteúdo e ajustes.
+**Membro**
+
+1. Entra pelo **link da célula**, coloca o nome e escolhe a cor do personagem (sem e-mail, sem senha).
+2. Na página inicial vê **o caminho** com as 6 etapas, cada personagem parado na etapa que a pessoa escolheu.
+   Toca na etapa em que acha que está.
+3. As perguntas aparecem **uma de cada vez**, só para refletir: a pessoa lê em voz alta e responde na conversa.
+4. O líder **envia a resposta** e ela aparece na hora no celular. Aí a pessoa segue para a próxima.
+5. No fim da etapa vem a **pergunta final**: "Sua vida hoje é condizente com o que o cristão precisa ser em cada um
+   desses pontos?" (Sim, 80% ou mais / Metade / Menos que a metade). A resposta dá **pontos** (30 / 20 / 10 por
+   padrão, ajustável) e vale uma vez por rodada.
+
+**Líder**
+
+- Entra pelo botão **Sou líder** com uma das **senhas de líder** (pode haver várias, uma por líder; espaços,
+  acentos e maiúsculas não importam).
+- **Ao vivo**: em que parte da etapa está o personagem de cada membro, quem está esperando resposta (com a resposta
+  já preparada, é só tocar em Enviar), a resposta final e os pontos de cada um. **Nova rodada** volta todo mundo
+  para a primeira pergunta.
+- **Respostas**: preparar e enviar a resposta de qualquer pergunta. Já vêm sugestões para o conteúdo inicial.
+- **Membros**, **Conteúdo** (editar etapas, partes e perguntas) e **Ajustes** (link e QR, pontos, senhas, zerar,
+  backup).
 
 ## Sem servidor (no estilo do Dizisso)
 
@@ -30,14 +43,14 @@ Inspirado na forma como o [Dizisso](https://github.com/viniciusrp64/dizisso) con
 estático (GitHub Pages) e as mensagens passam por dois relays MQTT públicos, **EMQX** e **Mosquitto**, sempre
 criptografadas.
 
-Como aqui os dados precisam durar semanas (respostas, XP, réplicas do líder), cada documento fica **retido** nos
+Como aqui os dados precisam durar semanas (posições, respostas enviadas, pontos), cada documento fica **retido** nos
 relays, funcionando como caixa postal criptografada: quem abre o app depois recebe tudo na hora. Se um relay perder
 as mensagens, qualquer aparelho que tenha uma cópia reenvia sozinho.
 
 | Onde | O que acontece |
 |---|---|
-| Aparelho de cada jogador | Guarda o jogador, as respostas e o que já recebeu. |
-| Aparelhos dos líderes | Guardam uma cópia das respostas de todos para acompanhar e responder. |
+| Aparelho de cada jogador | Guarda o jogador e o que já recebeu. |
+| Aparelhos dos líderes | Guardam uma cópia do andamento de todos para acompanhar no painel. |
 | Relays EMQX e Mosquitto | Transportam e guardam a última versão de cada documento, criptografada; recebem metadados de conexão (IP). |
 | GitHub Pages | Entrega o site; o GitHub recebe as requisições de acesso. |
 
@@ -45,17 +58,18 @@ as mensagens, qualquer aparelho que tenha uma cópia reenvia sozinho.
 
 - **Link = chave.** O link `.../#c=<chave>.<impressão>` traz a chave da célula (AES-256-GCM) e a impressão da chave
   dos líderes. O `#` nunca é enviado ao servidor. Os tópicos dos relays são hashes, sem nomes.
-- **Respostas de ponta a ponta.** Cada jogador tem chaves próprias (ECDSA + ECDH P-256). Suas respostas são
-  cifradas para os líderes: só a própria pessoa e a liderança leem. Os outros veem apenas nome, cor, etapa e
-  presença online.
-- **Senha de líder.** Não fica no código. Ela abre um cofre (PBKDF2 600 mil iterações + AES-GCM) com as chaves
-  privadas dos líderes, e só no aparelho de quem digita. Tentativas limitadas a 5 por minuto no aparelho.
-  Use uma senha forte e troque em **Ajustes**.
+- **Resposta final de ponta a ponta.** Cada jogador tem chaves próprias (ECDSA + ECDH P-256). A resposta da
+  pergunta final é cifrada para os líderes: só a própria pessoa e a liderança leem. Os outros veem nome, cor,
+  etapa, em que pergunta a pessoa está e se está online.
+- **Senhas de líder.** Não ficam no código. Cada senha abre um cofre (PBKDF2 600 mil iterações + AES-GCM) com as
+  chaves privadas dos líderes, e só no aparelho de quem digita. Tentativas limitadas a 5 por minuto no aparelho.
+  Cada líder troca a própria senha em **Ajustes**, onde também dá para cadastrar outras.
 - **Ninguém se passa por líder.** Configuração, conteúdo, réplicas, aprovações e bônus são assinados com a chave dos
   líderes; a impressão dela está no link. Perfis e respostas são assinados pelo próprio jogador.
-- **XP** é calculado por regras determinísticas a partir das ações (uma vez por pergunta/missão; termômetro só paga
-  a melhora), e o painel do líder recalcula tudo. Bônus e avanços só valem com assinatura de líder.
-- **Gabarito** cifrado com uma chave só dos líderes: nunca chega aos jogadores.
+- **Respostas enviadas** pelos líderes são assinadas com a chave dos líderes; as preparadas (ainda não enviadas)
+  ficam cifradas com uma chave só dos líderes.
+- **Pontos** são calculados por regras fixas (uma resposta final por etapa em cada rodada), e o painel do líder
+  recalcula tudo.
 - Texto digitado é sempre exibido como texto (React escapa HTML). O site publica uma Content-Security-Policy que só
   permite scripts próprios e conexões com os dois relays.
 - Sem indexação: `noindex, nofollow` e `robots.txt`. (Observação: em sites de projeto do GitHub Pages, buscadores só
@@ -65,12 +79,12 @@ as mensagens, qualquer aparelho que tenha uma cópia reenvia sozinho.
 
 - Os relays são serviços públicos de teste, gratuitos e **sem garantia**. Se um cair, o outro segue. Baixe um backup
   de vez em quando (Ajustes → Backup); o arquivo vem cifrado e só abre com o link da célula.
-- Cada mensagem retida precisa ficar abaixo de ~100 KB (limite do EMQX). Por isso as respostas são separadas por
-  etapa e limitadas a 1.500 caracteres.
+- Cada mensagem retida precisa ficar abaixo de ~100 KB (limite do EMQX). Por isso as respostas enviadas são
+  separadas por etapa e limitadas a 1.500 caracteres.
 - Limpar os dados do navegador apaga o jogador daquele aparelho. Use o **código de recuperação** do perfil para
   continuar em outro aparelho.
-- Sem servidor, não existe validação "no servidor": a proteção é criptográfica. Quem tem o link e uma senha fraca de
-  líder poderia tentar adivinhá-la offline. Por isso: senha longa.
+- Sem servidor, não existe validação "no servidor": a proteção é criptográfica. Quem tem o link e conhece uma senha
+  fraca de líder (um nome, por exemplo) consegue adivinhá-la offline. Por isso: senhas que ninguém da célula adivinhe.
 
 ## Rodar no computador
 
@@ -80,6 +94,7 @@ Requer **Node 22.18+** (usa TypeScript direto no Node para testes e scripts).
 npm ci
 npm test            # testes do núcleo (sem rede)
 npm run test:rede   # ponta a ponta pelos relays públicos, numa célula descartável
+                    # (ou com brokers locais: RELAYS=ws://127.0.0.1:1883/mqtt,... npm run test:rede)
 npm run dev         # http://127.0.0.1:4321
 npm run build       # gera dist/ para o GitHub Pages
 ```
@@ -95,7 +110,7 @@ Ou pelo terminal, gravando também a gênese no repositório (o site carrega a c
 mensagens):
 
 ```bash
-npm run celula -- "Nome da célula"   # pede a senha de líder
+npm run celula -- "Nome da célula"   # pede as senhas de líder, uma por linha
 ```
 
 O comando mostra o token do link. **Não** coloque o token no repositório: ele é a chave da célula.
@@ -104,13 +119,13 @@ O comando mostra o token do link. **Não** coloque o token no repositório: ele 
 
 | Pasta | Responsabilidade |
 |---|---|
-| `src/lib/` | Núcleo sem interface: criptografia, documentos replicados, relays, motor de sincronização, XP, conteúdo. |
-| `src/ui/` | Componentes, mapa (trilha), ícones, efeitos (sons, confete, vibração). |
-| `src/telas/` | Telas do jogador: entrada, mapa/lista, fase, missão, termômetro, perfil, notificações. |
-| `src/lider/` | Painel do líder: mapa ao vivo, membros, caixa de entrada, avanços, gabarito, conteúdo, ajustes. |
+| `src/lib/` | Núcleo sem interface: criptografia, documentos replicados, relays, motor de sincronização, pontos, conteúdo, respostas sugeridas. |
+| `src/ui/` | Componentes, personagem, trilha da etapa, identidade visual, ícones, efeitos (sons, confete, vibração). |
+| `src/telas/` | Telas do jogador: entrada, caminho, etapa (perguntas e pergunta final), perfil. |
+| `src/lider/` | Painel do líder: ao vivo, respostas, membros, conteúdo, ajustes. |
 | `public/celulas/` | Gênese cifrada das células criadas pelo terminal. |
 | `tests/` | Testes do núcleo e teste de ponta a ponta pelos relays. |
 
 ## Licença
 
-MIT. Fontes Inter e Bricolage Grotesque (SIL Open Font License), ícones Lucide (ISC).
+MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC). Visual inspirado na identidade da Central.

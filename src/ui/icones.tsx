@@ -1,4 +1,4 @@
-// Ícones em SVG. As 6 etapas têm desenho próprio; os pontos (missões) usam o Lucide.
+// Ícones em SVG. As 6 etapas têm desenho próprio; as partes de cada etapa usam o Lucide.
 import {
   Anchor,
   BatteryCharging,
@@ -113,7 +113,7 @@ export function IconeEtapa({ nome, tamanho = 40 }: { nome: string; tamanho?: num
         <>
           <circle cx="24" cy="24" r="17.5" {...comum} opacity=".55" />
           <path d="M24 6.5 27.6 20.4 41.5 24 27.6 27.6 24 41.5 20.4 27.6 6.5 24 20.4 20.4Z" fill="currentColor" />
-          <circle cx="24" cy="24" r="3.2" fill="var(--fundo-icone, #141A2E)" />
+          <circle cx="24" cy="24" r="3.2" fill="var(--fundo-icone, #000)" />
         </>
       );
       break;
@@ -189,74 +189,6 @@ export function IconeEtapa({ nome, tamanho = 40 }: { nome: string; tamanho?: num
   return (
     <svg width={tamanho} height={tamanho} viewBox="0 0 48 48" aria-hidden="true">
       {corpo}
-    </svg>
-  );
-}
-
-/** Planta que cresce com o nível: Semente → Pomar. */
-export function PlantaNivel({ nivel, tamanho = 120 }: { nivel: number; tamanho?: number }) {
-  const n = Math.max(1, Math.min(10, nivel));
-  const folha = (x: number, y: number, ang: number, s = 1, key?: string) => (
-    <path
-      key={key}
-      d="M0 0C6 -10 18 -10 22 -2 14 4 6 4 0 0Z"
-      transform={`translate(${x} ${y}) rotate(${ang}) scale(${s})`}
-      fill="#6CCB7B"
-    />
-  );
-  const fruto = (x: number, y: number, key?: string) => <circle key={key} cx={x} cy={y} r="4.2" fill="#E0662F" />;
-  const arvore = (x: number, escala: number, key: string) => (
-    <g key={key} transform={`translate(${x} 92) scale(${escala}) translate(-60 -92)`}>
-      <path d="M60 92V58" stroke="#B5835A" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="60" cy="44" r="24" fill="#4FAF63" />
-      <circle cx="44" cy="52" r="14" fill="#6CCB7B" />
-      <circle cx="76" cy="52" r="14" fill="#6CCB7B" />
-      {fruto(50, 44)}
-      {fruto(70, 38)}
-      {fruto(62, 56)}
-    </g>
-  );
-  return (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 120 120" aria-hidden="true" className="planta">
-      <ellipse cx="60" cy="96" rx="44" ry="8" fill="rgba(255,255,255,.08)" />
-      <path d="M18 94H102" stroke="#B5835A" strokeWidth="3" strokeLinecap="round" opacity=".7" />
-      {n === 1 && <ellipse cx="60" cy="89" rx="8" ry="5.5" fill="#F2C14E" />}
-      {n >= 3 && n < 9 && (
-        <g stroke="#B5835A" strokeWidth="2" strokeLinecap="round" opacity=".8" fill="none">
-          <path d="M60 96C56 102 50 104 44 108" />
-          <path d="M60 96C64 103 70 105 77 107" />
-          <path d="M60 96V110" />
-        </g>
-      )}
-      {n >= 2 && n < 9 && (
-        <path
-          d={`M60 94V${94 - Math.min(56, 10 + (n - 2) * 8)}`}
-          stroke="#4FAF63"
-          strokeWidth={n >= 4 ? 5 : 3.5}
-          strokeLinecap="round"
-        />
-      )}
-      {n === 2 && [folha(60, 84, -150, 0.6, "a"), folha(60, 84, -30, 0.6, "b")]}
-      {n >= 3 && n < 9 && [folha(60, 80, -150, 0.8, "c"), folha(60, 76, -30, 0.8, "d")]}
-      {n >= 5 && n < 9 && (
-        <g stroke="#4FAF63" strokeWidth="3.5" strokeLinecap="round">
-          <path d="M60 66 44 56" />
-          <path d="M60 60 76 50" />
-        </g>
-      )}
-      {n >= 5 && n < 9 && [folha(44, 56, -160, 0.75, "e"), folha(76, 50, -20, 0.75, "f")]}
-      {n >= 6 && n < 9 && [folha(60, 54, -110, 0.9, "g"), folha(60, 50, -70, 0.9, "h"), folha(52, 62, -140, 0.7, "i")]}
-      {n >= 7 && n < 9 && (
-        <g transform="translate(60 40)">
-          {[0, 72, 144, 216, 288].map((a) => (
-            <ellipse key={a} cx="0" cy="-7" rx="4.5" ry="7.5" fill="#F7A8C4" transform={`rotate(${a})`} />
-          ))}
-          <circle r="4" fill="#F2C14E" />
-        </g>
-      )}
-      {n === 8 && [fruto(44, 62, "j"), fruto(77, 56, "k")]}
-      {n === 9 && arvore(60, 1, "t1")}
-      {n === 10 && [arvore(32, 0.62, "t2"), arvore(88, 0.62, "t3"), arvore(60, 0.85, "t4")]}
     </svg>
   );
 }

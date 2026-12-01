@@ -2,16 +2,17 @@
 // então não contêm nomes nem nada legível.
 
 export type Tipo =
-  | "cfg" // configuração: chaves públicas dos líderes, cofre, valores de XP, zeramentos
+  | "cfg" // configuração: chaves públicas dos líderes, cofres das senhas, pontos, zeramentos
   | "cont" // conteúdo: etapas, pontos, perguntas
   | "aprov" // avanços aprovados e jogadores removidos (público na célula)
   | "pres" // presença online (não fica retido)
   | "gab" // gabarito de uma etapa (só líderes)
-  | "perfil" // perfil público de um jogador (nome, cor, etapa)
-  | "priv" // dados privados do jogador (votos, termômetros, XP, leituras)
+  | "perfil" // perfil público de um jogador (nome, cor, etapa, em que pergunta está)
+  | "priv" // dados privados do jogador (respostas da pergunta final e pontos)
   | "resp" // respostas do jogador numa etapa
   | "lider" // decisões e bônus dos líderes para um jogador
-  | "lresp"; // respostas dos líderes para um jogador numa etapa
+  | "lresp" // respostas dos líderes para um jogador numa etapa
+  | "lib"; // respostas que os líderes enviaram para todos numa etapa
 
 export interface Classificado {
   tipo: Tipo;
@@ -34,6 +35,7 @@ export function topicos(base: string) {
     resp: (pid: string, etapa: string) => `${base}/resp/${pid}/${etapa}`,
     lider: (pid: string) => `${base}/lider/${pid}`,
     lresp: (pid: string, etapa: string) => `${base}/lider/${pid}/${etapa}`,
+    lib: (etapa: string) => `${base}/lib/${etapa}`,
   };
 }
 export type Topicos = ReturnType<typeof topicos>;
@@ -49,7 +51,8 @@ export function classificar(base: string, topico: string): Classificado | null {
     case "pres":
       return p.length === 1 ? { tipo: p[0] } : null;
     case "gab":
-      return p.length === 2 ? { tipo: "gab", etapa: p[1] } : null;
+    case "lib":
+      return p.length === 2 ? { tipo: p[0], etapa: p[1] } : null;
     case "perfil":
     case "priv":
       return p.length === 2 ? { tipo: p[0], pid: p[1] } : null;
@@ -64,6 +67,6 @@ export function classificar(base: string, topico: string): Classificado | null {
 }
 
 /** Tipos escritos e assinados pelos líderes. */
-export const TIPOS_LIDER: ReadonlySet<Tipo> = new Set(["cfg", "cont", "aprov", "gab", "lider", "lresp"]);
+export const TIPOS_LIDER: ReadonlySet<Tipo> = new Set(["cfg", "cont", "aprov", "gab", "lider", "lresp", "lib"]);
 /** Tipos escritos e assinados pelo próprio jogador. */
 export const TIPOS_JOGADOR: ReadonlySet<Tipo> = new Set(["perfil", "priv", "resp"]);
