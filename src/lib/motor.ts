@@ -930,16 +930,23 @@ export class Motor {
 
   async carregarGenese(g: Record<string, unknown>): Promise<void> {
     const mapa: Record<string, string> = { cfg: this.t.cfg, cont: this.t.cont, aprov: this.t.aprov };
+    const antes = new Map(Object.values(mapa).map((t) => [t, revisao(this.docs.get(t))]));
     for (const [nome, topico] of Object.entries(mapa)) {
       const env = g[nome];
       const c = classificar(this.celula.base, topico);
       if (c && envelopeValido(env)) this.enfileirar(topico, () => this.processar(topico, c, env, -1));
     }
     await this.aguardarFilas();
+    // A gênese trouxe algo mais novo (ex.: uma senha de líder acrescentada): reenvia aos relays,
+    // para chegar também a quem já está com o site aberto.
+    for (const topico of Object.values(mapa)) {
+      if (revisao(this.docs.get(topico)) > (antes.get(topico) ?? 0))
+        this.urls.forEach((_, idx) => this.agendarReenvio(topico, idx, 1_500 + Math.random() * 2_500));
+    }
   }
 
+  /** Sempre confere a gênese publicada no site: ela pode ter mudado (ex.: senhas de líder novas). */
   async buscarGenese(base: string): Promise<void> {
-    if (this.docs.has(this.t.cfg) && this.docs.has(this.t.cont)) return;
     try {
       const r = await fetch(new URL(`celulas/${this.celula.id}.json`, base), { cache: "no-cache" });
       if (r.ok) await this.carregarGenese((await r.json()) as Record<string, unknown>);
