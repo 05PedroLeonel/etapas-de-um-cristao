@@ -17,7 +17,9 @@ export function Caminho({
   conteudo,
   online,
   abrirEtapa,
+  sala,
 }: {
+  sala?: string;
   visao: VisaoMembro;
   membros: VisaoMembro[];
   conteudo: Conteudo;
@@ -38,7 +40,10 @@ export function Caminho({
       <section className="hero-caminho">
         <Faixas compacto />
         <div className="hero-caminho-conteudo">
-          <small>OLÁ, {primeiroNome(visao.nome).toUpperCase()}</small>
+          <small>
+            OLÁ, {primeiroNome(visao.nome).toUpperCase()}
+            {sala ? ` · ${sala.toUpperCase()}` : ""}
+          </small>
           {etapa && p ? (
             <>
               <h1>

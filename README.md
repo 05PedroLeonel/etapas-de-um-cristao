@@ -15,9 +15,19 @@ transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do co
 
 ## Como funciona
 
+**Salas**
+
+- Cada célula tem a sua **sala fechada**. Salas não se misturam: cada uma tem chave e tópicos próprios.
+- Um líder cria a sala no início do site com o **nome da célula** (e, se tiver, **setor** e **unidade**), uma
+  **senha da sala** (para todos entrarem) e uma **senha de líder** (para o painel).
+- Os membros entram pelo **link** da sala ou digitando os mesmos nomes e a senha. Ao entrar escolhem se o celular
+  deve **lembrar** a sala (fica na lista de salas salvas) ou não (nada fica salvo depois de fechar o site, bom para
+  celular emprestado). Dá para trocar de sala pelo perfil.
+- Uma sala criada só com link (como a primeira célula) pode ativar a entrada por nome e senha em **Ajustes**.
+
 **Membro**
 
-1. Entra pelo **link da célula**, coloca o nome e escolhe a cor do personagem (sem e-mail, sem senha).
+1. Entra na sala, coloca o nome e escolhe a cor do personagem (sem e-mail).
 2. Na página inicial vê **o caminho** com as 6 etapas, cada personagem parado na etapa que a pessoa escolheu.
    Toca na etapa em que acha que está.
 3. As perguntas aparecem **uma de cada vez**, só para refletir: a pessoa lê em voz alta e responde na conversa.
@@ -61,6 +71,10 @@ as mensagens, qualquer aparelho que tenha uma cópia reenvia sozinho.
 - **Resposta final de ponta a ponta.** Cada jogador tem chaves próprias (ECDSA + ECDH P-256). A resposta da
   pergunta final é cifrada para os líderes: só a própria pessoa e a liderança leem. Os outros veem nome, cor,
   etapa, em que pergunta a pessoa está e se está online.
+- **Salas fechadas.** O nome da célula, o setor, a unidade e a senha da sala geram (PBKDF2, 300 mil iterações) uma
+  chave e um tópico só daquela sala; lá fica, cifrado, o link da célula. Sem a senha certa não dá nem para achar a
+  sala. Todo aparelho da sala reenvia esse "ponteiro" aos relays ao conectar, e a senha da sala fica guardada só para
+  os líderes. Uma senha fraca pode ser adivinhada por quem souber o nome da célula: escolha uma que só a célula saiba.
 - **Senhas de líder.** Não ficam no código. Cada senha abre um cofre (PBKDF2 600 mil iterações + AES-GCM) com as
   chaves privadas dos líderes, e só no aparelho de quem digita. Tentativas limitadas a 5 por minuto no aparelho.
   Cada líder troca a própria senha em **Ajustes**, onde também dá para cadastrar outras.
@@ -121,7 +135,7 @@ O comando mostra o token do link. **Não** coloque o token no repositório: ele 
 |---|---|
 | `src/lib/` | Núcleo sem interface: criptografia, documentos replicados, relays, motor de sincronização, pontos, conteúdo, respostas sugeridas. |
 | `src/ui/` | Componentes, personagem, trilha da etapa, identidade visual, ícones, efeitos (sons, confete, vibração). |
-| `src/telas/` | Telas do jogador: entrada, caminho, etapa (perguntas e pergunta final), perfil. |
+| `src/telas/` | Telas: início (salas), entrada, caminho, etapa (perguntas e pergunta final), perfil. |
 | `src/lider/` | Painel do líder: ao vivo, respostas, membros, conteúdo, ajustes. |
 | `public/celulas/` | Gênese cifrada das células criadas pelo terminal. |
 | `tests/` | Testes do núcleo e teste de ponta a ponta pelos relays. |

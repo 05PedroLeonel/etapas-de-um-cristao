@@ -4,6 +4,7 @@ import { montarConteudo, type Conteudo } from "../lib/conteudo";
 import { valor } from "../lib/doc";
 import type { Motor } from "../lib/motor";
 import { configPontos, type ConfigPontos } from "../lib/pontos";
+import { detalheDaSala, type SalaCfg } from "../lib/sala";
 import { montarVisao, respostasLiberadas, zeramentos, type Liberada, type VisaoMembro, type Zeramentos } from "../lib/visao";
 
 const CtxMotor = createContext<Motor | null>(null);
@@ -52,6 +53,15 @@ export function useNomeCelula(): string {
   const m = useMotor();
   useVersaoDocs();
   return valor<string>(m.doc(m.t.cfg), "nome") ?? "Célula";
+}
+
+/** Nome da célula e o detalhe da sala ("Setor 2 · Unidade Boulevard"), para mostrar nas telas. */
+export function useSala(): { nome: string; detalhe: string; sala: SalaCfg | null } {
+  const m = useMotor();
+  useVersaoDocs();
+  const nome = valor<string>(m.doc(m.t.cfg), "nome") ?? "Célula";
+  const sala = m.sala();
+  return { nome, detalhe: detalheDaSala(sala ?? {}), sala };
 }
 
 export function useVisao(pid: string | null | undefined): VisaoMembro | null {

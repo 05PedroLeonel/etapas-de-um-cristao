@@ -12,7 +12,11 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
           detalhes.
         </p>
         <ol>
-          <li>Você coloca o seu nome e escolhe a etapa em que acha que está.</li>
+          <li>
+            Você entra na <strong>sala da sua célula</strong>: pelo link que o líder mandou, ou digitando o nome da
+            célula (e, se tiver, setor e unidade) e a senha da sala.
+          </li>
+          <li>Coloca o seu nome e escolhe a etapa em que acha que está.</li>
           <li>As perguntas aparecem uma de cada vez. Você lê em voz alta e responde na conversa.</li>
           <li>O líder envia a resposta e ela aparece no seu celular. Aí você segue para a próxima.</li>
           <li>
@@ -23,9 +27,21 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
         <p>
           Não existe "passar de fase": os pontos só deixam a conversa mais divertida. O importante é ser sincero.
         </p>
+        <h2>Salas separadas</h2>
+        <ul>
+          <li>
+            Cada célula tem a sua sala, fechada com senha. Salas diferentes não se misturam: cada uma tem a sua própria
+            chave, e sem a senha certa não dá nem para encontrar a sala.
+          </li>
+          <li>
+            Ao entrar, você escolhe se o celular deve <strong>lembrar</strong> a sala. Se não lembrar, nada fica salvo
+            depois que você fecha o site (bom para celular emprestado).
+          </li>
+          <li>Dá para ter várias salas salvas no mesmo celular e trocar de sala pelo seu perfil.</li>
+        </ul>
         <h2>Quem vê o quê</h2>
         <ul>
-          <li>Todos da célula veem o seu nome, o seu personagem, a sua etapa e em que pergunta você está.</li>
+          <li>Quem está na mesma sala vê o seu nome, o seu personagem, a sua etapa e em que pergunta você está.</li>
           <li>
             A sua resposta da pergunta final é criptografada de ponta a ponta: só <strong>você e os líderes</strong>{" "}
             conseguem ler.
@@ -34,7 +50,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
             As senhas de líder não ficam no código do site: cada uma abre, no aparelho de quem digita, um cofre com as
             chaves dos líderes.
           </li>
-          <li>O link da célula é a chave de entrada. Compartilhe só com quem faz parte.</li>
+          <li>O link e a senha da sala são a chave de entrada. Compartilhe só com quem faz parte.</li>
         </ul>
         <h2>Onde ficam os dados</h2>
         <p>Não há cadastro com e-mail, anúncios, analytics nem servidor ou banco de dados próprio.</p>
@@ -48,7 +64,10 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
           <tbody>
             <tr>
               <td>Seu celular</td>
-              <td>Guarda o seu jogador e o que você já recebeu, para você voltar direto ao caminho.</td>
+              <td>
+                Se você escolher lembrar, guarda a sala, o seu jogador e o que você já recebeu, para voltar direto ao
+                caminho. Se não, apaga tudo ao fechar o site.
+              </td>
             </tr>
             <tr>
               <td>Celulares dos líderes</td>

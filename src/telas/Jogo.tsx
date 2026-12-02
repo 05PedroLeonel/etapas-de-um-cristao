@@ -3,7 +3,7 @@ import { LoaderCircle, UserX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as Acoes from "../lib/acoes";
 import { Personagem, useAvisar } from "../ui/comum";
-import { useConteudo, useLiberadas, useMembros, useMotor, useVersao, useVisao, useZeramentos } from "../ui/contexto";
+import { useConteudo, useLiberadas, useMembros, useMotor, useSala, useVersao, useVisao, useZeramentos } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { Marca, StatusConexao } from "../ui/marca";
 import { useNav } from "../ui/nav";
@@ -23,6 +23,7 @@ export function Jogo() {
   const conteudo = useConteudo();
   const liberadas = useLiberadas();
   const z = useZeramentos();
+  const { nome: nomeSala } = useSala();
   const nav = useNav<Tela>({ t: "caminho" });
   const avisar = useAvisar();
   const [perfil, setPerfil] = useState(false);
@@ -107,7 +108,7 @@ export function Jogo() {
             voltar={nav.voltar}
           />
         ) : (
-          <Caminho visao={visao} membros={membros} conteudo={conteudo} online={online} abrirEtapa={abrirEtapa} />
+          <Caminho visao={visao} membros={membros} conteudo={conteudo} online={online} abrirEtapa={abrirEtapa} sala={nomeSala} />
         )}
       </main>
       <MeuPerfil

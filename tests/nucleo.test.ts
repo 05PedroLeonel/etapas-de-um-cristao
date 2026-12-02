@@ -21,6 +21,16 @@ import { abrirEnvelope, verificarEnvelope } from "../src/lib/envelope.ts";
 import { sugestaoDeResposta } from "../src/lib/gabarito.ts";
 import type { Motor } from "../src/lib/motor.ts";
 import { PONTOS_PADRAO } from "../src/lib/pontos.ts";
+import {
+  abrirSala,
+  chaveDaSala,
+  detalheDaSala,
+  identidadeNormalizada,
+  identidadeValida,
+  salaCfgValida,
+  selarSala,
+  senhaSalaValida,
+} from "../src/lib/sala.ts";
 import { classificar, topicos } from "../src/lib/topicos.ts";
 import { montarVisao, passosDaEtapa, respostasLiberadas, statusDe, zeramentos } from "../src/lib/visao.ts";
 
@@ -209,4 +219,34 @@ test("rodada: escolher etapa, esperar a resposta do líder, pergunta final e pon
   assert.equal(v.posicao?.perguntaId, passosDaEtapa(e2)[0].pergunta.id);
   A.zerar(m, ["votos"]);
   assert.equal(visao().etapaId, null);
+});
+
+test("sala fechada: nome + senha acham sempre a mesma sala, e só ela", async () => {
+  const a = { celula: "Célula Ágape", setor: "Setor 2", unidade: "Unidade Boulevard" };
+  const b = { celula: "  ágape ", setor: "2", unidade: "boulevard" };
+  assert.equal(identidadeNormalizada(a), "agape|2|boulevard");
+  assert.equal(identidadeNormalizada(b), identidadeNormalizada(a));
+  assert.equal(identidadeValida({ celula: "", setor: "2", unidade: "" }), false);
+  assert.equal(senhaSalaValida("12345"), false);
+  assert.equal(senhaSalaValida("Minha Sala"), true);
+  assert.equal(detalheDaSala(a), "Setor 2 · Unidade Boulevard");
+  assert.equal(detalheDaSala({ celula: "X", setor: "", unidade: "Centro" }), "Unidade Centro");
+
+  const k1 = await chaveDaSala(a, "Senha Da Sala");
+  const k2 = await chaveDaSala(b, "senhadasala");
+  assert.equal(k1.topico, k2.topico, "maiúsculas, espaços e acentos não importam");
+  assert.match(k1.topico, /^etapas-cristao\/v1\/sala\/[0-9a-f]{32}$/);
+  assert.notEqual((await chaveDaSala(a, "outra senha")).topico, k1.topico, "senha diferente, sala diferente");
+  assert.notEqual((await chaveDaSala({ ...a, setor: "3" }, "Senha Da Sala")).topico, k1.topico, "setor diferente, sala diferente");
+
+  const g = await criarGenese("Ágape", "lider-forte-123", "lider", async (celula) => ({
+    sala: { ...a, topico: k1.topico, env: await selarSala(k1.chave, k1.topico, { ...a, token: celula.token, criadoEm: 1 }) },
+  }));
+  const sala = g.docs.cfg.sala?.[2];
+  assert.ok(salaCfgValida(sala), "a sala vai junto na configuração da célula");
+  const dados = await abrirSala(k2.chave, k2.topico, sala.env);
+  assert.equal(dados?.token, g.celula.token, "a sala leva ao link da célula");
+  const errada = await chaveDaSala(a, "outra senha");
+  assert.equal(await abrirSala(errada.chave, k1.topico, sala.env), null, "senha errada não abre");
+  assert.equal(salaCfgValida({ topico: "etapas-cristao/v1/x/cfg", env: sala.env }), false);
 });

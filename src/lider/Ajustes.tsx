@@ -3,9 +3,14 @@ import qrcode from "qrcode-generator";
 import {
   Copy,
   DatabaseBackup,
+  DoorOpen,
   Download,
+  Eye,
+  EyeOff,
   KeyRound,
   Link2,
+  LoaderCircle,
+  Lock,
   LogOut,
   Plus,
   RotateCcw,
@@ -17,10 +22,22 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as Acoes from "../lib/acoes";
 import { PONTOS_PADRAO, ROTULOS, type ConfigPontos } from "../lib/pontos";
+import {
+  buscarSala,
+  chaveDaSala,
+  identidadeValida,
+  limparIdentidade,
+  MIN_SENHA_SALA,
+  selarSala,
+  senhaSalaValida,
+  type IdentidadeSala,
+} from "../lib/sala";
 import type { Zeramentos } from "../lib/visao";
+import { CamposSala } from "../ui/camposSala";
 import { Confirmar, Personagem, useAvisar } from "../ui/comum";
-import { useConfigPontos, useMembros, useMotor, useNomeCelula, useVersaoDocs } from "../ui/contexto";
+import { useConfigPontos, useMembros, useMotor, useNomeCelula, useSala, useVersaoDocs } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
+import { irParaInicio, relays } from "../ui/navegacao";
 
 export function linkDaCelula(token: string): string {
   const u = new URL(window.location.href);
@@ -40,7 +57,7 @@ function QrCode({ texto }: { texto: string }) {
     return { d, n: n + 8 };
   }, [texto]);
   return (
-    <svg className="qrcode" viewBox={`0 0 ${caminho.n} ${caminho.n}`} role="img" aria-label="QR Code do link da célula">
+    <svg className="qrcode" viewBox={`0 0 ${caminho.n} ${caminho.n}`} role="img" aria-label="QR Code do link da sala">
       <rect width={caminho.n} height={caminho.n} fill="#fff" />
       <path d={caminho.d} fill="#000" />
     </svg>
@@ -142,15 +159,16 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
     <div className="ajustes">
       <section className="cartao">
         <h3 className="secao-titulo">
-          <Link2 size={18} /> Link da célula
+          <Link2 size={18} /> Link da sala
         </h3>
         <p className="dica">
-          Só entra quem tem este link. Ele não aparece em buscadores. Mande no grupo da célula ou mostre o QR na reunião.
+          Quem abre este link entra direto na sala, sem digitar a senha. Ele não aparece em buscadores. Mande só no
+          grupo da célula ou mostre o QR na reunião.
         </p>
         <div className="link-celula">
           <QrCode texto={link} />
           <div>
-            <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Link da célula" />
+            <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Link da sala" />
             <div className="linha-botoes">
               <button className="botao primario pequeno" onClick={compartilhar}>
                 <Share2 size={16} /> Compartilhar
@@ -162,6 +180,8 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
           </div>
         </div>
       </section>
+
+      <SecaoSala />
 
       <section className="cartao">
         <h3 className="secao-titulo">Nome da célula</h3>
@@ -343,9 +363,14 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
         </div>
       </section>
 
-      <button className="botao contorno largo" onClick={pedirSaida}>
-        <LogOut size={18} /> Sair do modo líder
-      </button>
+      <div className="linha-botoes quebra">
+        <button className="botao contorno" onClick={irParaInicio}>
+          <DoorOpen size={18} /> Ir para outra sala
+        </button>
+        <button className="botao contorno" onClick={pedirSaida}>
+          <LogOut size={18} /> Sair do modo líder
+        </button>
+      </div>
 
       <Confirmar
         aberto={!!remover}
@@ -402,5 +427,158 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
         }}
       />
     </div>
+  );
+}
+
+/** Entrada por nome e senha: os membros acham a sala digitando célula, setor, unidade e a senha. */
+function SecaoSala() {
+  const m = useMotor();
+  const avisar = useAvisar();
+  const { nome, sala } = useSala();
+  const senhaAtual = m.senhaDaSala();
+  const [editando, setEditando] = useState(false);
+  const [ident, setIdent] = useState<IdentidadeSala>({ celula: "", setor: "", unidade: "" });
+  const [senha, setSenha] = useState("");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [verSenha, setVerSenha] = useState(false);
+  const [desativar, setDesativar] = useState(false);
+  const pronto = identidadeValida(ident) && senhaSalaValida(senha);
+  const abrirEdicao = () => {
+    setIdent(sala ? { celula: sala.celula, setor: sala.setor, unidade: sala.unidade } : { celula: nome, setor: "", unidade: "" });
+    setSenha("");
+    setErro("");
+    setEditando(true);
+  };
+
+  const salvar = async () => {
+    setSalvando(true);
+    setErro("");
+    try {
+      const id = limparIdentidade(ident);
+      const { topico, chave } = await chaveDaSala(id, senha);
+      const r = await buscarSala(topico, chave, relays());
+      if (r.status === "sem-conexao") {
+        setErro("Não consegui me conectar agora. Confira a internet e tente de novo.");
+        return;
+      }
+      if (r.status === "achou" && r.dados.token !== m.celula.token) {
+        setErro("Já existe outra sala com esse nome e essa senha. Escolha outra senha.");
+        return;
+      }
+      const env = await selarSala(chave, topico, { ...id, token: m.celula.token, criadoEm: Date.now() });
+      m.definirSala({ ...id, topico, env }, senha.trim());
+      tocar("ok");
+      avisar({ texto: "Pronto: os membros já podem entrar com o nome e a senha da sala.", tipo: "ok" });
+      setEditando(false);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  return (
+    <section className="cartao">
+      <h3 className="secao-titulo">
+        <Lock size={18} /> Sala fechada
+      </h3>
+      {!editando ? (
+        sala ? (
+          <>
+            <p className="dica">
+              Os membros entram pelo site digitando estes dados e a senha da sala, sem precisar do link. Nenhuma outra
+              célula vê esta sala.
+            </p>
+            <dl className="membro-dados">
+              <dt>Célula</dt>
+              <dd>{sala.celula}</dd>
+              {sala.setor && (
+                <>
+                  <dt>Setor</dt>
+                  <dd>{sala.setor}</dd>
+                </>
+              )}
+              {sala.unidade && (
+                <>
+                  <dt>Unidade</dt>
+                  <dd>{sala.unidade}</dd>
+                </>
+              )}
+              <dt>Senha da sala</dt>
+              <dd>
+                {senhaAtual ? (
+                  <span className="senha-sala">
+                    {verSenha ? senhaAtual : "•".repeat(Math.min(12, senhaAtual.length))}
+                    <button className="botao-icone mini" onClick={() => setVerSenha((x) => !x)} aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}>
+                      {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </span>
+                ) : (
+                  "Definida por outro aparelho de líder"
+                )}
+              </dd>
+            </dl>
+            <div className="linha-botoes">
+              <button className="botao contorno pequeno" onClick={abrirEdicao}>
+                Mudar nome ou senha
+              </button>
+              <button className="botao fantasma pequeno perigo-texto" onClick={() => setDesativar(true)}>
+                Desativar
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="dica">
+              Ative para os membros entrarem pelo site digitando o nome da célula (e, se tiver, setor e unidade) e uma
+              senha, sem precisar do link. A sala é fechada: outras células não veem nem se misturam com a sua.
+            </p>
+            <button className="botao primario pequeno" onClick={abrirEdicao}>
+              <Lock size={16} /> Ativar sala fechada
+            </button>
+          </>
+        )
+      ) : (
+        <form
+          className="form-sala"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pronto && !salvando) void salvar();
+          }}
+        >
+          {sala && <p className="dica pequena">Ao salvar, o nome e a senha antigos deixam de funcionar para quem ainda não entrou.</p>}
+          <CamposSala ident={ident} setIdent={setIdent} foco />
+          <label className="campo">
+            <span>Senha da sala (para todos entrarem, mínimo {MIN_SENHA_SALA} caracteres)</span>
+            <input value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+          </label>
+          {erro && (
+            <p className="erro" role="alert">
+              {erro}
+            </p>
+          )}
+          <div className="linha-botoes">
+            <button type="button" className="botao fantasma pequeno" onClick={() => setEditando(false)}>
+              Cancelar
+            </button>
+            <button className="botao primario pequeno" disabled={!pronto || salvando}>
+              {salvando ? <LoaderCircle className="girar" size={16} /> : <Lock size={16} />} Salvar sala
+            </button>
+          </div>
+        </form>
+      )}
+      <Confirmar
+        aberto={desativar}
+        titulo="Desativar a sala fechada?"
+        texto={<p>Ninguém mais consegue entrar digitando o nome e a senha. Quem já está na sala continua, e o link segue funcionando.</p>}
+        confirmar="Desativar"
+        perigo
+        aoConfirmar={() => {
+          m.definirSala(null);
+          setDesativar(false);
+          avisar({ texto: "Sala fechada desativada.", tipo: "ok" });
+        }}
+        aoCancelar={() => setDesativar(false)}
+      />
+    </section>
   );
 }

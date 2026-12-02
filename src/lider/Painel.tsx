@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as A from "../lib/armazenamento";
 import { ROTULOS_CURTOS, type Resultado } from "../lib/pontos";
 import { Confirmar, useAvisar } from "../ui/comum";
-import { useConteudo, useMembros, useMotor, useNomeCelula, useVersao } from "../ui/contexto";
+import { useConteudo, useMembros, useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar, vibrar } from "../ui/efeitos";
 import { Marca, StatusConexao } from "../ui/marca";
 import { Ajustes } from "./Ajustes";
@@ -28,7 +28,7 @@ export function Painel() {
   useVersao();
   const membros = useMembros();
   const conteudo = useConteudo();
-  const nomeCelula = useNomeCelula();
+  const { nome: nomeCelula, detalhe } = useSala();
   const avisar = useAvisar();
   const salva = A.ler<Aba>("abaLider");
   const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.id === salva) ? (salva as Aba) : "aovivo");
@@ -78,7 +78,9 @@ export function Painel() {
         <div className="painel-marca">
           <strong>Painel do líder</strong>
           <span>
-            {nomeCelula} · {membros.length} {membros.length === 1 ? "membro" : "membros"} · {online} online
+            {nomeCelula}
+            {detalhe ? ` · ${detalhe}` : ""} · {membros.length} {membros.length === 1 ? "membro" : "membros"} · {online}{" "}
+            online
           </span>
         </div>
         <StatusConexao />

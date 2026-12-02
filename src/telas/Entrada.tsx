@@ -4,9 +4,10 @@ import { KeyRound, LoaderCircle, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as A from "../lib/armazenamento";
 import { CORES_PERSONAGEM, estilo, Modal, Personagem } from "../ui/comum";
-import { useMotor, useNomeCelula, useVersao } from "../ui/contexto";
+import { useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar, vibrar } from "../ui/efeitos";
 import { Faixas, Marca, StatusConexao } from "../ui/marca";
+import { irParaInicio } from "../ui/navegacao";
 import { Sobre } from "./Sobre";
 
 const MAX_TENTATIVAS = 5;
@@ -25,7 +26,7 @@ export function Entrada() {
   const [passo, setPasso] = useState<"criar" | "recuperar">("criar");
   const [senhaAberta, setSenhaAberta] = useState(false);
   const [sobre, setSobre] = useState(false);
-  const nome = useNomeCelula();
+  const { nome, detalhe } = useSala();
   return (
     <div className="entrada">
       <Faixas />
@@ -37,6 +38,11 @@ export function Entrada() {
       </header>
       <main className="entrada-conteudo">
         <Titulo />
+        <div className="selo-sala">
+          <small>SALA</small>
+          <strong>{nome}</strong>
+          {detalhe && <span>{detalhe}</span>}
+        </div>
         {passo === "criar" ? (
           <CriarJogador recuperar={() => setPasso("recuperar")} />
         ) : (
@@ -44,8 +50,10 @@ export function Entrada() {
         )}
       </main>
       <footer className="entrada-rodape">
-        <span>{nome}</span>
         <StatusConexao />
+        <button className="link" onClick={irParaInicio}>
+          Não é a sua sala? Trocar de sala
+        </button>
         <button className="link" onClick={() => setSobre(true)}>
           Sobre e privacidade
         </button>

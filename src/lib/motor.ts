@@ -29,6 +29,7 @@ import {
   type Envelope,
 } from "./envelope.ts";
 import { Relay, RELAYS_PADRAO } from "./relay.ts";
+import { salaCfgValida, type SalaCfg } from "./sala.ts";
 import { classificar, TIPOS_JOGADOR, TIPOS_LIDER, topicos, type Classificado, type Topicos } from "./topicos.ts";
 
 export type Papel = "jogador" | "lider";
@@ -342,6 +343,40 @@ export class Motor {
     clearTimeout(this.timersAusentes[idx]);
     this.timersAusentes[idx] = setTimeout(() => this.verificarAusentes(idx), 7_000 + Math.random() * 5_000);
     void this.publicarPresenca();
+    this.publicarSala(idx);
+  }
+
+  // ------------------------------------------------------------------ sala fechada (nome + senha)
+
+  /** Dados da sala (célula, setor, unidade) se os líderes ativaram a entrada por nome e senha. */
+  sala(): SalaCfg | null {
+    const s = valor<unknown>(this.docs.get(this.t.cfg), "sala");
+    return salaCfgValida(s) ? s : null;
+  }
+
+  /** Todo aparelho da célula reenvia a sala aos relays ao conectar: se um relay perder, volta sozinha. */
+  private publicarSala(idx?: number): void {
+    const s = this.sala();
+    if (s && this.relay) this.relay.publicar(s.topico, JSON.stringify(s.env), { reter: true, somente: idx });
+  }
+
+  /**
+   * Líder: ativa, troca ou desativa a entrada por nome e senha (a sala antiga deixa de funcionar).
+   * A senha da sala fica guardada só para os líderes (cifrada com a chave deles), para poderem consultar.
+   */
+  definirSala(nova: SalaCfg | null, senha?: string): void {
+    if (!this.lider) throw new Error("Só líderes");
+    const antiga = this.sala();
+    this.escrever(this.t.cfg, { sala: nova });
+    this.escrever(this.t.gab("sala"), { senha: nova && senha ? senha : null });
+    if (antiga && antiga.topico !== nova?.topico) this.relay?.publicar(antiga.topico, "", { reter: true });
+    this.publicarSala();
+  }
+
+  /** Senha da sala (só no aparelho de líder). */
+  senhaDaSala(): string | null {
+    const v = valor<unknown>(this.docs.get(this.t.gab("sala")), "senha");
+    return typeof v === "string" && v ? v : null;
   }
 
   private verificarAusentes(idx: number) {

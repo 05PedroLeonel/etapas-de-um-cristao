@@ -9,6 +9,7 @@ import { criarGenese } from "../src/lib/celula.ts";
 import { montarConteudo } from "../src/lib/conteudo.ts";
 import { Motor } from "../src/lib/motor.ts";
 import { RELAYS_PADRAO } from "../src/lib/relay.ts";
+import { buscarSala, chaveDaSala, selarSala } from "../src/lib/sala.ts";
 import { montarVisao, passosDaEtapa, respostasLiberadas, statusDe, zeramentos } from "../src/lib/visao.ts";
 
 const SENHAS = ["Lider Um Teste", "LiderDoisTeste"];
@@ -30,7 +31,12 @@ const liberadasDe = (m: Motor) => respostasLiberadas(m.docsLib().values(), zeram
 
 const URLS = process.env.RELAYS ? process.env.RELAYS.split(",").filter(Boolean) : RELAYS_PADRAO;
 
-const g = await criarGenese("Célula de teste", SENHAS);
+const SALA = { celula: "Célula Teste", setor: "9", unidade: "Integração" };
+const SENHA_SALA = "sala de teste 123";
+const ks = await chaveDaSala(SALA, SENHA_SALA);
+const g = await criarGenese("Célula de teste", SENHAS, "genese", async (celula) => ({
+  sala: { ...SALA, topico: ks.topico, env: await selarSala(ks.chave, ks.topico, { ...SALA, token: celula.token, criadoEm: Date.now() }) },
+}));
 log("célula", g.celula.id);
 const motores: Motor[] = [];
 try {
@@ -40,6 +46,13 @@ try {
   await lider.assumirLideranca(g.segredos, g.docs);
   lider.conectar();
   await esperar("líder conectado a um relay", () => lider.conexao.conectados > 0);
+
+  // Sala fechada: com o nome e a senha certos, qualquer aparelho acha o link; com a senha errada, não.
+  const achada = await buscarSala(ks.topico, ks.chave, URLS);
+  assert.equal(achada.status === "achou" ? achada.dados.token : achada.status, g.celula.token);
+  const outra = await chaveDaSala(SALA, "senha errada 999");
+  assert.equal((await buscarSala(outra.topico, outra.chave, URLS, { espera: 2_500 })).status, "nao-achou");
+  log("ok: sala fechada achada pelo nome e senha (e não com senha errada)");
 
   // Jogador num aparelho novo recebe a célula pelos relays (mensagens retidas).
   const ana = await Motor.abrir(g.celula, URLS);
@@ -105,7 +118,7 @@ try {
   await esperar("relays recuperaram os pontos da Ana (auto-cura)", () => visaoDe(caio, pid).pontos === r.pontos);
   log("TUDO CERTO ✔");
 } finally {
-  const topicos = new Set<string>();
+  const topicos = new Set<string>([ks.topico]);
   for (const m of motores) {
     for (const t of m.docs.keys()) topicos.add(t);
     m.fechar();

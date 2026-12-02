@@ -142,8 +142,16 @@ export interface Genese {
   envelopes: { cfg: Envelope; cont: Envelope };
 }
 
-/** Cria uma célula nova: chaves, um cofre para cada senha de líder e o conteúdo inicial, já selados. */
-export async function criarGenese(nome: string, senhas: string | string[], autor = "genese"): Promise<Genese> {
+/**
+ * Cria uma célula nova: chaves, um cofre para cada senha de líder e o conteúdo inicial, já selados.
+ * `extras` acrescenta campos à configuração (ex.: a sala fechada), já sabendo qual é a célula.
+ */
+export async function criarGenese(
+  nome: string,
+  senhas: string | string[],
+  autor = "genese",
+  extras?: (celula: Celula) => Promise<Record<string, unknown>>,
+): Promise<Genese> {
   const lista = (Array.isArray(senhas) ? senhas : [senhas]).filter((s) => normalizarSenha(s).length > 0);
   if (!lista.length) throw new Error("Informe pelo menos uma senha de líder");
   const chave = C.aleatorio(32);
@@ -163,6 +171,7 @@ export async function criarGenese(nome: string, senhas: string | string[], autor
     pontos: [t, autor, PONTOS_PADRAO],
     criadoEm: [t, autor, Date.now()],
   };
+  if (extras) for (const [k, v] of Object.entries(await extras(celula))) if (!(k in cfg)) cfg[k] = [t, autor, v];
   const cont: Doc = {};
   for (const [k, v] of Object.entries(conteudoInicial())) cont[k] = [t, autor, v];
   const top = topicos(celula.base);

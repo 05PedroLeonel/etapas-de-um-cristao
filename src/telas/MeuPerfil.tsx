@@ -1,5 +1,5 @@
 // Meu perfil: trocar nome e cor, pontos, som, código de recuperação e trocar de jogador.
-import { Copy, Info, LogOut, Volume2, VolumeX } from "lucide-react";
+import { Copy, DoorOpen, Info, LogOut, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Acoes from "../lib/acoes";
 import type { Conteudo } from "../lib/conteudo";
@@ -8,6 +8,7 @@ import type { VisaoMembro } from "../lib/visao";
 import { Confirmar, CORES_PERSONAGEM, dataCurta, estilo, Folha, Personagem, useAvisar } from "../ui/comum";
 import { useMotor } from "../ui/contexto";
 import { prefs, salvarPrefs, tocar } from "../ui/efeitos";
+import { irParaInicio } from "../ui/navegacao";
 
 export function MeuPerfil({
   aberto,
@@ -148,6 +149,9 @@ export function MeuPerfil({
             }}
           >
             <Info size={18} /> Sobre e privacidade
+          </button>
+          <button className="botao fantasma" onClick={irParaInicio}>
+            <DoorOpen size={18} /> Trocar de sala
           </button>
           <button className="botao fantasma perigo-texto" onClick={() => setTrocar(true)}>
             <LogOut size={18} /> Não sou eu: trocar de jogador
