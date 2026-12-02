@@ -1,9 +1,11 @@
-// Início (sem sala aberta): salas salvas neste celular, entrar na sala da célula (nome + senha)
-// ou, para líderes, criar a sala da célula. Cada sala é fechada e separada das outras.
-import { ArrowRight, KeyRound, LoaderCircle, Lock, Plus, ShieldCheck, User, Users, X } from "lucide-react";
-import { useState } from "react";
+// Início (sem sala aberta): entrar como membro (célula padrão), entrar numa sala fechada (nome + senha)
+// ou criar a sala de uma célula. Só líderes criam salas: antes do formulário vem a senha de líder.
+// "Sou líder", no alto, abre o painel da célula padrão, como antes.
+import { ArrowRight, Check, KeyRound, LoaderCircle, Lock, LockKeyhole, Plus, ShieldCheck, User, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import * as A from "../lib/armazenamento";
-import { abrirToken, criarGenese, normalizarSenha } from "../lib/celula";
+import { abrirToken, criarGenese, normalizarSenha, type Celula } from "../lib/celula";
+import { conferirLider, type ResultadoLider } from "../lib/lideres";
 import { Motor } from "../lib/motor";
 import {
   buscarSala,
@@ -20,29 +22,44 @@ import {
   type IdentidadeSala,
   type SalaSalva,
 } from "../lib/sala";
-import { CELULA_PADRAO } from "../lib/padrao";
 import { CamposSala } from "../ui/camposSala";
-import { Confirmar } from "../ui/comum";
+import { Confirmar, Modal } from "../ui/comum";
 import { tocar, vibrar } from "../ui/efeitos";
 import { Faixas, Marca } from "../ui/marca";
-import { irParaSala, relays } from "../ui/navegacao";
+import { celulaPadrao, irParaSala, relays } from "../ui/navegacao";
+import { CamposSenhaLider, useSenhaLider } from "../ui/senhaLider";
 import { Titulo } from "./Entrada";
 import { Sobre } from "./Sobre";
 
 const VAZIA: IdentidadeSala = { celula: "", setor: "", unidade: "" };
 
+/** Confere a senha nos cofres da célula padrão (as senhas de líder do "Sou líder"). Não grava nada. */
+async function conferirNaPadrao(senha: string): Promise<{ celula: Celula | null; r: ResultadoLider }> {
+  const padrao = celulaPadrao();
+  if (!padrao) return { celula: null, r: { status: "sem-config" } };
+  const celula = await abrirToken(padrao.token);
+  return { celula, r: await conferirLider(celula, senha, relays(), document.baseURI) };
+}
+
 export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
+  const padrao = celulaPadrao();
   const [tela, setTela] = useState<"menu" | "entrar" | "criar">("menu");
   const [ident, setIdent] = useState<IdentidadeSala>(VAZIA);
   const [lista, setLista] = useState<SalaSalva[]>(() => salasSalvas());
   const [esquecer, setEsquecer] = useState<SalaSalva | null>(null);
   const [sobre, setSobre] = useState(false);
+  const [lider, setLider] = useState(false);
 
   return (
     <div className="entrada">
       <Faixas />
       <header className="entrada-topo">
         <Marca />
+        {padrao && (
+          <button className="botao contorno pequeno" onClick={() => setLider(true)}>
+            <KeyRound size={16} /> Sou líder
+          </button>
+        )}
       </header>
       <main className="entrada-conteudo">
         <Titulo />
@@ -53,10 +70,14 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
             ident={ident}
             setIdent={setIdent}
             voltar={() => setTela("menu")}
-            irCriar={() => {
-              tocar("toque");
-              setTela("criar");
-            }}
+            irCriar={
+              padrao
+                ? () => {
+                    tocar("toque");
+                    setTela("criar");
+                  }
+                : undefined
+            }
           />
         ) : (
           <CriarSala ident={ident} setIdent={setIdent} aoCriar={aoCriar} voltar={() => setTela("menu")} />
@@ -115,13 +136,14 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
         }}
         aoCancelar={() => setEsquecer(null)}
       />
+      <LiderInicio aberto={lider} aoFechar={() => setLider(false)} />
       <Sobre aberto={sobre} aoFechar={() => setSobre(false)} />
     </div>
   );
 }
 
 function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => void }) {
-  const padrao = CELULA_PADRAO;
+  const padrao = celulaPadrao();
   return (
     <section className="salas-salvas opcoes-inicio surgir" aria-label="Como você quer entrar">
       <ul>
@@ -163,26 +185,77 @@ function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => vo
             <ArrowRight size={18} />
           </button>
         </li>
-        <li>
-          <button
-            className="sala-salva"
-            onClick={() => {
-              tocar("toque");
-              irCriar();
-            }}
-          >
-            <span className="sala-salva-icone">
-              <Plus size={20} />
-            </span>
-            <span className="sala-salva-textos">
-              <strong>Criar sala</strong>
-              <small>Para líderes: sala nova e fechada</small>
-            </span>
-            <ArrowRight size={18} />
-          </button>
-        </li>
+        {padrao && (
+          <li>
+            <button
+              className="sala-salva"
+              onClick={() => {
+                tocar("toque");
+                irCriar();
+              }}
+            >
+              <span className="sala-salva-icone">
+                <Plus size={20} />
+              </span>
+              <span className="sala-salva-textos">
+                <strong>Criar sala</strong>
+                <small>Só para líderes</small>
+              </span>
+              <ArrowRight size={18} />
+            </button>
+          </li>
+        )}
       </ul>
     </section>
+  );
+}
+
+/** "Sou líder" da página inicial: abre o painel da célula padrão, como o botão de dentro da sala. */
+function LiderInicio({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
+  const padrao = celulaPadrao();
+  const s = useSenhaLider({
+    conferir: async (senha) => {
+      const { celula, r } = await conferirNaPadrao(senha);
+      if (r.status !== "ok") return r.status;
+      if (!celula) return "sem-config";
+      A.usarSessao(false);
+      Motor.guardarLideranca(celula.id, r.segredos, r.indice);
+      irParaSala(celula.token, true);
+      return "ok";
+    },
+    semConfig: "Não consegui carregar a célula agora. Confira a internet e tente de novo.",
+  });
+  const { limpar } = s;
+
+  useEffect(() => {
+    if (!aberto) limpar();
+  }, [aberto, limpar]);
+
+  if (!padrao) return null;
+  return (
+    <Modal aberto={aberto} aoFechar={aoFechar} titulo="Entrar como líder" tremer={s.tremer}>
+      <div className="login-lider">
+        <div className="login-icone">
+          <LockKeyhole size={28} />
+        </div>
+        <h2 className="modal-titulo">Área do líder</h2>
+        <p className="modal-texto">Digite a sua senha de líder para abrir o painel da {padrao.nome}.</p>
+        <CamposSenhaLider
+          s={s}
+          botao={
+            <>
+              <KeyRound size={18} /> Entrar no painel
+            </>
+          }
+        />
+        <p className="dica pequena">
+          Líder de outra sala? Entre na sala da sua célula e toque em <strong>Sou líder</strong> lá dentro.
+        </p>
+        <p className="dica pequena">
+          <ShieldCheck size={14} /> A senha não fica guardada no site. Espaços e maiúsculas não fazem diferença.
+        </p>
+      </div>
+    </Modal>
   );
 }
 
@@ -210,7 +283,7 @@ function EntrarNaSala({
 }: {
   ident: IdentidadeSala;
   setIdent: (i: IdentidadeSala) => void;
-  irCriar: () => void;
+  irCriar?: () => void;
   voltar: () => void;
 }) {
   const [senha, setSenha] = useState("");
@@ -282,9 +355,11 @@ function EntrarNaSala({
           </>
         )}
       </button>
-      <button type="button" className="link" onClick={irCriar}>
-        <KeyRound size={15} /> Sou líder: criar a sala da minha célula
-      </button>
+      {irCriar && (
+        <button type="button" className="link" onClick={irCriar}>
+          <KeyRound size={15} /> Sou líder: criar a sala da minha célula
+        </button>
+      )}
       <button type="button" className="link" onClick={voltar}>
         Voltar
       </button>
@@ -293,6 +368,7 @@ function EntrarNaSala({
   );
 }
 
+/** Criar sala: primeiro a senha de líder (só líderes criam salas), depois o nome da célula e a senha da sala. */
 function CriarSala({
   ident,
   setIdent,
@@ -304,16 +380,61 @@ function CriarSala({
   aoCriar: (m: Motor) => void;
   voltar: () => void;
 }) {
+  const [senhaLider, setSenhaLider] = useState<string | null>(null);
+  if (senhaLider === null) return <PortaoLider aoLiberar={setSenhaLider} voltar={voltar} />;
+  return <FormCriarSala ident={ident} setIdent={setIdent} senhaLider={senhaLider} aoCriar={aoCriar} voltar={voltar} />;
+}
+
+function PortaoLider({ aoLiberar, voltar }: { aoLiberar: (senha: string) => void; voltar: () => void }) {
+  const s = useSenhaLider({
+    conferir: async (senha) => (await conferirNaPadrao(senha)).r.status,
+    aoAcertar: aoLiberar,
+    semConfig: "Não consegui conferir a senha agora. Confira a internet e tente de novo.",
+  });
+  return (
+    <div key={s.tremer} className={`cartao entrada-cartao ${s.tremer ? "tremer" : "surgir"}`}>
+      <h2>
+        <LockKeyhole size={20} /> Criar sala: só para líderes
+      </h2>
+      <p className="dica">
+        Só líderes podem criar sala. Para continuar, digite a sua senha de líder (a mesma do botão <strong>Sou líder</strong>).
+      </p>
+      <CamposSenhaLider
+        s={s}
+        rotulo="Senha de líder"
+        textoConferindo="Conferindo…"
+        botao={
+          <>
+            Continuar <ArrowRight size={18} />
+          </>
+        }
+      />
+      <button type="button" className="link" onClick={voltar}>
+        Voltar
+      </button>
+    </div>
+  );
+}
+
+function FormCriarSala({
+  ident,
+  setIdent,
+  senhaLider,
+  aoCriar,
+  voltar,
+}: {
+  ident: IdentidadeSala;
+  setIdent: (i: IdentidadeSala) => void;
+  senhaLider: string;
+  aoCriar: (m: Motor) => void;
+  voltar: () => void;
+}) {
   const [senhaSala, setSenhaSala] = useState("");
-  const [senhaLider, setSenhaLider] = useState("");
-  const [senhaLider2, setSenhaLider2] = useState("");
   const [lembrar, setLembrar] = useState(true);
   const [erro, setErro] = useState("");
   const [criando, setCriando] = useState(false);
-  const liderOk = normalizarSenha(senhaLider).length >= 8;
-  const iguais = senhaLider === senhaLider2;
   const diferentes = !senhaSala || normalizarSenha(senhaSala) !== normalizarSenha(senhaLider);
-  const pronto = identidadeValida(ident) && senhaSalaValida(senhaSala) && liderOk && iguais && diferentes;
+  const pronto = identidadeValida(ident) && senhaSalaValida(senhaSala) && diferentes;
 
   return (
     <form
@@ -361,12 +482,16 @@ function CriarSala({
       <h2>
         <Plus size={20} /> Criar a sala da célula
       </h2>
+      <p className="ok-linha">
+        <Check size={16} /> Senha de líder conferida
+      </p>
       <p className="dica">
-        A sala é fechada: só entra quem souber o nome e a senha. Cada célula fica separada e não se mistura com as outras.
+        Preencha o nome da célula e a senha da sala. Só entra quem souber esses dados, e cada célula fica separada das
+        outras.
       </p>
       <CamposSala ident={ident} setIdent={setIdent} foco />
       <label className="campo">
-        <span>Senha da sala (para todos entrarem, mínimo {MIN_SENHA_SALA} caracteres)</span>
+        <span>Senha da sala (para os membros entrarem, mínimo {MIN_SENHA_SALA} caracteres)</span>
         <input
           value={senhaSala}
           onChange={(e) => setSenhaSala(e.target.value)}
@@ -376,16 +501,7 @@ function CriarSala({
           placeholder="Você vai passar para os membros"
         />
       </label>
-      <label className="campo">
-        <span>Senha de líder (só para quem conduz, mínimo 8 caracteres)</span>
-        <input type="password" value={senhaLider} onChange={(e) => setSenhaLider(e.target.value)} autoComplete="new-password" />
-      </label>
-      <label className="campo">
-        <span>Repita a senha de líder</span>
-        <input type="password" value={senhaLider2} onChange={(e) => setSenhaLider2(e.target.value)} autoComplete="new-password" />
-      </label>
-      {senhaLider2 && !iguais && <p className="erro">As senhas de líder não conferem.</p>}
-      {!diferentes && <p className="erro">A senha de líder precisa ser diferente da senha da sala.</p>}
+      {!diferentes && <p className="erro">A senha da sala precisa ser diferente da sua senha de líder.</p>}
       <Lembrar lembrar={lembrar} setLembrar={setLembrar} />
       {erro && (
         <p className="erro" role="alert">
@@ -393,8 +509,8 @@ function CriarSala({
         </p>
       )}
       <p className="dica pequena">
-        <ShieldCheck size={14} /> As senhas não ficam no site: a da sala tranca o caminho até ela e a de líder tranca as
-        chaves do painel. Depois dá para cadastrar outras senhas de líder em Ajustes.
+        <ShieldCheck size={14} /> O painel desta sala abre com a mesma senha de líder que você acabou de usar. Depois dá
+        para cadastrar outras senhas de líder em Ajustes.
       </p>
       <button className="botao primario largo" disabled={!pronto || criando}>
         {criando ? (

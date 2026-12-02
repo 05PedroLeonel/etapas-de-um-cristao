@@ -914,6 +914,14 @@ export class Motor {
     return "ok";
   }
 
+  /** Deixa este aparelho como líder da célula a partir do próximo carregamento (senha já conferida fora). */
+  static guardarLideranca(celulaId: string, segredos: SegredosLider, indice: number): void {
+    const arm = `c.${celulaId}`;
+    A.gravar(`${arm}.lider`, segredos);
+    A.gravar(`${arm}.cofre`, indice);
+    A.gravar(`${arm}.modo`, "lider" satisfies Papel);
+  }
+
   async sairDoModoLider(): Promise<void> {
     this.salvarAgora();
     this.lider = null;

@@ -148,5 +148,13 @@ MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC). Visual inspirad
 
 Três opções: **Entrar como membro** (abre a célula padrão, definida em `src/lib/padrao.ts`; o personagem já criado
 neste celular volta sozinho), **Entrar em sala** (sala fechada de outra célula) e **Criar sala**. As salas já usadas
-neste celular aparecem numa lista logo abaixo. Atenção: o token da célula padrão fica no código do site, então quem abrir
-o site consegue entrar nela. Para fechá-la, apague a constante em `padrao.ts` e o botão some.
+neste celular aparecem numa lista logo abaixo. No alto fica o **Sou líder**, que abre o painel da célula padrão.
+
+**Só líderes criam sala.** Antes do formulário, o site pede uma senha de líder (as mesmas do Sou líder da célula padrão)
+e confere nos cofres dela, no próprio aparelho (`src/lib/lideres.ts`), sem gravar nada. Depois o líder preenche o nome
+da célula (setor e unidade, se tiver) e a senha da sala. O painel da sala nova abre com a mesma senha de líder.
+Sem servidor, isso é uma trava do site: barra o uso normal, mas não alguém que monte as mensagens à mão.
+
+Atenção: o token da célula padrão fica no código do site, então quem abrir o site consegue entrar nela. Sem a constante
+em `padrao.ts`, somem "Entrar como membro", "Sou líder" e "Criar sala" da página inicial. Para testar em localhost com
+outra célula: `?padrao=<token>`.

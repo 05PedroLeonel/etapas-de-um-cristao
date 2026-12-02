@@ -883,6 +883,23 @@ button.chip:hover {
   flex-direction: column;
   gap: 12px;
 }
+.form-senha {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cartao.tremer {
+  animation: tremer 0.4s ease;
+}
+.ok-linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--verde);
+  font-weight: 600;
+  font-size: 14px;
+}
 .login-icone {
   width: 56px;
   height: 56px;

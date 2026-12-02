@@ -19,6 +19,7 @@ import * as C from "../src/lib/crypto.ts";
 import { agora, atrasado, mesclar, type Doc } from "../src/lib/doc.ts";
 import { abrirEnvelope, verificarEnvelope } from "../src/lib/envelope.ts";
 import { sugestaoDeResposta } from "../src/lib/gabarito.ts";
+import { configuracaoDe, senhaDeLider } from "../src/lib/lideres.ts";
 import type { Motor } from "../src/lib/motor.ts";
 import { PONTOS_PADRAO } from "../src/lib/pontos.ts";
 import {
@@ -249,4 +250,20 @@ test("sala fechada: nome + senha acham sempre a mesma sala, e só ela", async ()
   const errada = await chaveDaSala(a, "outra senha");
   assert.equal(await abrirSala(errada.chave, k1.topico, sala.env), null, "senha errada não abre");
   assert.equal(salaCfgValida({ topico: "etapas-cristao/v1/x/cfg", env: sala.env }), false);
+});
+
+test("só senha de líder libera o criar sala; configuração de outra célula não conta", async () => {
+  const g = await criarGenese("Teste", ["senha-boa-123"], "lider");
+  const outra = await criarGenese("Outra", ["outra-senha-9"], "lider");
+  const cfg = await configuracaoDe(g.celula, [outra.envelopes.cfg, { lixo: 1 }, g.envelopes.cfg, undefined]);
+  assert.ok(cfg);
+  assert.equal((await senhaDeLider(g.celula, cfg, " Senha-Boa-123 ")).status, "ok");
+  assert.equal((await senhaDeLider(g.celula, cfg, "outra-senha-9")).status, "senha");
+  assert.equal(await configuracaoDe(g.celula, [outra.envelopes.cfg]), null);
+  assert.equal((await senhaDeLider(g.celula, null, "senha-boa-123")).status, "sem-config");
+  // envelope adulterado (assinatura não bate) é ignorado
+  const env = structuredClone(g.envelopes.cfg) as unknown as Record<string, string>;
+  const chave = Object.keys(env).find((k) => typeof env[k] === "string" && env[k].length > 40) ?? "";
+  env[chave] = env[chave].slice(0, -4) + (env[chave].endsWith("AAAA") ? "BBBB" : "AAAA");
+  assert.equal(await configuracaoDe(g.celula, [env]), null);
 });

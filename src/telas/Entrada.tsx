@@ -2,16 +2,13 @@
 // Líderes entram por "Sou líder", com uma das senhas de líder.
 import { KeyRound, LoaderCircle, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import * as A from "../lib/armazenamento";
 import { CORES_PERSONAGEM, estilo, Modal, Personagem } from "../ui/comum";
 import { useMotor, useSala, useVersao } from "../ui/contexto";
-import { tocar, vibrar } from "../ui/efeitos";
+import { tocar } from "../ui/efeitos";
 import { Faixas, Marca, StatusConexao } from "../ui/marca";
 import { irParaInicio } from "../ui/navegacao";
+import { CamposSenhaLider, useSenhaLider } from "../ui/senhaLider";
 import { Sobre } from "./Sobre";
-
-const MAX_TENTATIVAS = 5;
-const JANELA = 60_000;
 
 export function Titulo() {
   return (
@@ -64,119 +61,35 @@ export function Entrada() {
   );
 }
 
-function tentativasRecentes(): number[] {
-  return (A.ler<number[]>("tentativas") ?? []).filter((t) => typeof t === "number" && t > Date.now() - JANELA);
-}
-
 export function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   const m = useMotor();
   useVersao();
-  const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState("");
-  const [tremer, setTremer] = useState(0);
-  const [carregando, setCarregando] = useState(false);
-  const [espera, setEspera] = useState(0);
   const pronta = m.temConfiguracao();
+  const s = useSenhaLider({ conferir: (senha) => m.entrarComoLider(senha), aoAcertar: aoFechar });
+  const { limpar } = s;
 
   useEffect(() => {
-    if (!aberto) {
-      setSenha("");
-      setErro("");
-    }
-  }, [aberto]);
-
-  useEffect(() => {
-    if (!espera) return;
-    const i = setInterval(() => {
-      const lista = tentativasRecentes();
-      const resta = lista.length >= MAX_TENTATIVAS ? Math.ceil((lista[0] + JANELA - Date.now()) / 1000) : 0;
-      setEspera(Math.max(0, resta));
-      if (resta <= 0) setErro("");
-    }, 1000);
-    return () => clearInterval(i);
-  }, [espera]);
-
-  const entrar = async () => {
-    const lista = tentativasRecentes();
-    if (lista.length >= MAX_TENTATIVAS) {
-      setEspera(Math.ceil((lista[0] + JANELA - Date.now()) / 1000));
-      setErro("Muitas tentativas. Espere um minutinho e tente de novo.");
-      setTremer((x) => x + 1);
-      return;
-    }
-    setCarregando(true);
-    setErro("");
-    const r = await m.entrarComoLider(senha);
-    setCarregando(false);
-    if (r === "ok") {
-      tocar("ok");
-      A.apagar("tentativas");
-      aoFechar();
-      return;
-    }
-    if (r === "sem-config") {
-      setErro("A célula ainda está carregando. Confira a internet e tente de novo em alguns segundos.");
-      return;
-    }
-    const novas = [...lista, Date.now()];
-    A.gravar("tentativas", novas);
-    setTremer((x) => x + 1);
-    tocar("erro");
-    vibrar([60, 40, 60]);
-    const restantes = MAX_TENTATIVAS - novas.length;
-    if (restantes <= 0) {
-      setEspera(60);
-      setErro("Senha não confere. Muitas tentativas: espere um minuto para tentar de novo.");
-    } else
-      setErro(`Essa senha não confere (${restantes} ${restantes === 1 ? "tentativa" : "tentativas"} neste minuto).`);
-    setSenha("");
-  };
+    if (!aberto) limpar();
+  }, [aberto, limpar]);
 
   return (
-    <Modal aberto={aberto} aoFechar={aoFechar} titulo="Entrar como líder" tremer={tremer}>
+    <Modal aberto={aberto} aoFechar={aoFechar} titulo="Entrar como líder" tremer={s.tremer}>
       <div className="login-lider">
         <div className="login-icone">
           <LockKeyhole size={28} />
         </div>
         <h2 className="modal-titulo">Área do líder</h2>
         <p className="modal-texto">Digite a sua senha de líder para abrir o painel.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (senha && !carregando && !espera) void entrar();
-          }}
-        >
-          <label className="campo">
-            <span>Senha</span>
-            <input
-              type="password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              autoComplete="current-password"
-              autoCapitalize="none"
-              autoFocus
-              disabled={carregando || espera > 0}
-            />
-          </label>
-          {erro && (
-            <p className="erro" role="alert">
-              {erro}
-              {espera > 0 && ` (${espera}s)`}
-            </p>
-          )}
-          {!pronta && <p className="dica">Carregando a célula…</p>}
-          <button className="botao primario largo" disabled={!senha || carregando || espera > 0 || !pronta}>
-            {carregando ? (
-              <>
-                <LoaderCircle className="girar" size={20} /> Abrindo…
-              </>
-            ) : (
-              <>
-                <KeyRound size={18} /> Entrar no painel
-              </>
-            )}
-          </button>
-        </form>
+        <CamposSenhaLider
+          s={s}
+          bloqueado={!pronta}
+          avisoBloqueado="Carregando a célula…"
+          botao={
+            <>
+              <KeyRound size={18} /> Entrar no painel
+            </>
+          }
+        />
         <p className="dica pequena">
           <ShieldCheck size={14} /> A senha não fica guardada no site: ela só abre as chaves dos líderes neste aparelho.
           Espaços e maiúsculas não fazem diferença.
