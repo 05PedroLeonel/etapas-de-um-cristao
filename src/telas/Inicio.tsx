@@ -1,6 +1,6 @@
 // Início (sem sala aberta): salas salvas neste celular, entrar na sala da célula (nome + senha)
 // ou, para líderes, criar a sala da célula. Cada sala é fechada e separada das outras.
-import { ArrowRight, KeyRound, LoaderCircle, Lock, Plus, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowRight, KeyRound, LoaderCircle, Lock, Plus, ShieldCheck, User, Users, X } from "lucide-react";
 import { useState } from "react";
 import * as A from "../lib/armazenamento";
 import { abrirToken, criarGenese, normalizarSenha } from "../lib/celula";
@@ -20,6 +20,7 @@ import {
   type IdentidadeSala,
   type SalaSalva,
 } from "../lib/sala";
+import { CELULA_PADRAO } from "../lib/padrao";
 import { CamposSala } from "../ui/camposSala";
 import { Confirmar } from "../ui/comum";
 import { tocar, vibrar } from "../ui/efeitos";
@@ -31,7 +32,7 @@ import { Sobre } from "./Sobre";
 const VAZIA: IdentidadeSala = { celula: "", setor: "", unidade: "" };
 
 export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
-  const [tela, setTela] = useState<"entrar" | "criar">("entrar");
+  const [tela, setTela] = useState<"menu" | "entrar" | "criar">("menu");
   const [ident, setIdent] = useState<IdentidadeSala>(VAZIA);
   const [lista, setLista] = useState<SalaSalva[]>(() => salasSalvas());
   const [esquecer, setEsquecer] = useState<SalaSalva | null>(null);
@@ -42,15 +43,25 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
       <Faixas />
       <header className="entrada-topo">
         <Marca />
-        {tela === "entrar" && (
-          <button className="botao contorno pequeno" onClick={() => setTela("criar")}>
-            <Plus size={16} /> Criar sala
-          </button>
-        )}
       </header>
       <main className="entrada-conteudo">
         <Titulo />
-        {tela === "entrar" && lista.length > 0 && (
+        {tela === "menu" ? (
+          <Opcoes irEntrar={() => setTela("entrar")} irCriar={() => setTela("criar")} />
+        ) : tela === "entrar" ? (
+          <EntrarNaSala
+            ident={ident}
+            setIdent={setIdent}
+            voltar={() => setTela("menu")}
+            irCriar={() => {
+              tocar("toque");
+              setTela("criar");
+            }}
+          />
+        ) : (
+          <CriarSala ident={ident} setIdent={setIdent} aoCriar={aoCriar} voltar={() => setTela("menu")} />
+        )}
+        {tela === "menu" && lista.length > 0 && (
           <section className="salas-salvas surgir" aria-label="Salas salvas neste celular">
             <h2 className="mini-titulo">Salas salvas neste celular</h2>
             <ul>
@@ -79,18 +90,6 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
               ))}
             </ul>
           </section>
-        )}
-        {tela === "entrar" ? (
-          <EntrarNaSala
-            ident={ident}
-            setIdent={setIdent}
-            irCriar={() => {
-              tocar("toque");
-              setTela("criar");
-            }}
-          />
-        ) : (
-          <CriarSala ident={ident} setIdent={setIdent} aoCriar={aoCriar} voltar={() => setTela("entrar")} />
         )}
       </main>
       <footer className="entrada-rodape">
@@ -121,6 +120,72 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
   );
 }
 
+function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => void }) {
+  const padrao = CELULA_PADRAO;
+  return (
+    <section className="salas-salvas opcoes-inicio surgir" aria-label="Como você quer entrar">
+      <ul>
+        {padrao && (
+          <li>
+            <button
+              className="sala-salva destaque"
+              onClick={() => {
+                tocar("toque");
+                irParaSala(padrao.token, true);
+              }}
+            >
+              <span className="sala-salva-icone">
+                <User size={20} />
+              </span>
+              <span className="sala-salva-textos">
+                <strong>Entrar como membro</strong>
+                <small>{padrao.nome}</small>
+              </span>
+              <ArrowRight size={18} />
+            </button>
+          </li>
+        )}
+        <li>
+          <button
+            className="sala-salva"
+            onClick={() => {
+              tocar("toque");
+              irEntrar();
+            }}
+          >
+            <span className="sala-salva-icone">
+              <Lock size={20} />
+            </span>
+            <span className="sala-salva-textos">
+              <strong>Entrar em sala</strong>
+              <small>Sala fechada de outra célula</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+        </li>
+        <li>
+          <button
+            className="sala-salva"
+            onClick={() => {
+              tocar("toque");
+              irCriar();
+            }}
+          >
+            <span className="sala-salva-icone">
+              <Plus size={20} />
+            </span>
+            <span className="sala-salva-textos">
+              <strong>Criar sala</strong>
+              <small>Para líderes: sala nova e fechada</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 function Lembrar({ lembrar, setLembrar }: { lembrar: boolean; setLembrar: (v: boolean) => void }) {
   return (
     <label className="caixa-marcar">
@@ -141,10 +206,12 @@ function EntrarNaSala({
   ident,
   setIdent,
   irCriar,
+  voltar,
 }: {
   ident: IdentidadeSala;
   setIdent: (i: IdentidadeSala) => void;
   irCriar: () => void;
+  voltar: () => void;
 }) {
   const [senha, setSenha] = useState("");
   const [lembrar, setLembrar] = useState(true);
@@ -217,6 +284,9 @@ function EntrarNaSala({
       </button>
       <button type="button" className="link" onClick={irCriar}>
         <KeyRound size={15} /> Sou líder: criar a sala da minha célula
+      </button>
+      <button type="button" className="link" onClick={voltar}>
+        Voltar
       </button>
       <p className="dica pequena centro">Recebeu um link do líder? É só abrir o link: ele já entra na sala certa.</p>
     </form>

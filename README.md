@@ -143,3 +143,10 @@ O comando mostra o token do link. **Não** coloque o token no repositório: ele 
 ## Licença
 
 MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC). Visual inspirado na identidade da Central.
+
+## Página inicial
+
+Três opções: **Entrar como membro** (abre a célula padrão, definida em `src/lib/padrao.ts`; o personagem já criado
+neste celular volta sozinho), **Entrar em sala** (sala fechada de outra célula) e **Criar sala**. As salas já usadas
+neste celular aparecem numa lista logo abaixo. Atenção: o token da célula padrão fica no código do site, então quem abrir
+o site consegue entrar nela. Para fechá-la, apague a constante em `padrao.ts` e o botão some.

@@ -761,6 +761,13 @@ button.chip:hover {
   cursor: pointer;
   transition: border-color 0.15s;
 }
+.sala-salva.destaque {
+  border-color: var(--verde);
+  background: var(--verde-fundo);
+}
+.opcoes-inicio .mini-titulo {
+  margin-top: 0;
+}
 .sala-salva:hover {
   border-color: var(--verde);
 }
