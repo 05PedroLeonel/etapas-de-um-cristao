@@ -17,8 +17,15 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
             célula (e, se tiver, setor e unidade) e a senha da sala.
           </li>
           <li>Coloca o seu nome e escolhe a etapa em que acha que está.</li>
-          <li>As perguntas aparecem uma de cada vez. Você lê em voz alta e responde na conversa.</li>
-          <li>O líder envia a resposta e ela aparece no seu celular. Aí você segue para a próxima.</li>
+          <li>
+            As perguntas aparecem uma de cada vez. Nas de <strong>reflexão</strong>, você lê em voz alta e responde na
+            conversa. Nas de <strong>alternativas</strong>, escolhe uma no celular. Nas de <strong>resposta livre</strong>,
+            escreve a sua resposta.
+          </li>
+          <li>
+            O líder envia a resposta e ela aparece no seu celular. Nas alternativas o site corrige na hora; na resposta
+            livre o líder marca quem acertou. Acertou, ganhou pontos. Aí você segue para a próxima.
+          </li>
           <li>
             No fim da etapa vem a pergunta final: se a sua vida hoje está de acordo com cada um daqueles pontos. A
             resposta dá pontos.
@@ -43,8 +50,8 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
         <ul>
           <li>Quem está na mesma sala vê o seu nome, o seu personagem, a sua etapa e em que pergunta você está.</li>
           <li>
-            A sua resposta da pergunta final é criptografada de ponta a ponta: só <strong>você e os líderes</strong>{" "}
-            conseguem ler.
+            As suas respostas (alternativas, resposta livre e pergunta final) são criptografadas de ponta a ponta: só{" "}
+            <strong>você e os líderes</strong> conseguem ler.
           </li>
           <li>
             As senhas de líder não ficam no código do site: cada uma abre, no aparelho de quem digita, um cofre com as

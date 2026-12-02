@@ -1,6 +1,9 @@
-// Ajustes: link e QR da célula, nome, pontos, senhas de líder, remover jogador, zerar e backup.
+// Ajustes: link e QR da célula, nome, pontos, senhas de líder, perguntas do projeto, remover jogador,
+// zerar e backup.
 import qrcode from "qrcode-generator";
 import {
+  BookCheck,
+  Check,
   Copy,
   DatabaseBackup,
   DoorOpen,
@@ -13,6 +16,7 @@ import {
   Lock,
   LogOut,
   Plus,
+  RefreshCw,
   RotateCcw,
   Share2,
   Star,
@@ -21,6 +25,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as Acoes from "../lib/acoes";
+import { diferencasDoInicial } from "../lib/conteudo";
 import { PONTOS_PADRAO, ROTULOS, type ConfigPontos } from "../lib/pontos";
 import {
   buscarSala,
@@ -270,6 +275,8 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
           />
         </div>
       </section>
+
+      <SecaoConteudoInicial />
 
       <section className="cartao">
         <h3 className="secao-titulo">
@@ -578,6 +585,60 @@ function SecaoSala() {
           avisar({ texto: "Sala fechada desativada.", tipo: "ok" });
         }}
         aoCancelar={() => setDesativar(false)}
+      />
+    </section>
+  );
+}
+
+/**
+ * Perguntas do projeto: salas criadas antes de uma mudança no conteúdo inicial continuam com as
+ * perguntas antigas (o site não consegue mudar o conteúdo de uma sala sozinho). Aqui o líder atualiza.
+ */
+function SecaoConteudoInicial() {
+  const m = useMotor();
+  useVersaoDocs();
+  const avisar = useAvisar();
+  const [confirmar, setConfirmar] = useState(false);
+  const diferencas = diferencasDoInicial(m.doc(m.t.cont));
+  return (
+    <section className="cartao">
+      <h3 className="secao-titulo">
+        <BookCheck size={18} /> Perguntas do projeto
+      </h3>
+      {diferencas === 0 ? (
+        <p className="ok-linha">
+          <Check size={16} /> Esta sala está com as perguntas do projeto.
+        </p>
+      ) : (
+        <>
+          <p className="dica">
+            As etapas, as partes e as perguntas desta sala estão diferentes das do projeto ({diferencas}{" "}
+            {diferencas === 1 ? "diferença" : "diferenças"}). As do projeto têm perguntas de reflexão, de alternativas e de
+            resposta livre, já com as respostas prontas para os líderes.
+          </p>
+          <button className="botao contorno pequeno" onClick={() => setConfirmar(true)}>
+            <RefreshCw size={16} /> Atualizar perguntas desta sala
+          </button>
+        </>
+      )}
+      <Confirmar
+        aberto={confirmar}
+        titulo="Atualizar as perguntas desta sala?"
+        texto={
+          <p>
+            As etapas, as partes e as perguntas ficam iguais às do projeto. O que vocês criaram aqui e não está no projeto
+            sai. Membros, respostas finais e pontos continuam.
+          </p>
+        }
+        confirmar="Atualizar"
+        digitar="ATUALIZAR"
+        aoConfirmar={() => {
+          Acoes.usarConteudoInicial(m);
+          setConfirmar(false);
+          tocar("ok");
+          avisar({ texto: "Perguntas atualizadas: esta sala está igual ao projeto.", tipo: "ok" });
+        }}
+        aoCancelar={() => setConfirmar(false)}
       />
     </section>
   );

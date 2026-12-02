@@ -3,7 +3,17 @@ import { LoaderCircle, UserX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as Acoes from "../lib/acoes";
 import { Personagem, useAvisar } from "../ui/comum";
-import { useConteudo, useLiberadas, useMembros, useMotor, useSala, useVersao, useVisao, useZeramentos } from "../ui/contexto";
+import {
+  useConteudo,
+  useLiberadas,
+  useMembros,
+  useMotor,
+  useSala,
+  useVersao,
+  useVersaoDocs,
+  useVisao,
+  useZeramentos,
+} from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { Marca, StatusConexao } from "../ui/marca";
 import { useNav } from "../ui/nav";
@@ -31,9 +41,16 @@ export function Jogo() {
   const [removido, setRemovido] = useState(false);
   const rodada = useRef(z.respostas ?? 0);
 
+  const versaoDocs = useVersaoDocs();
+
   useEffect(() => {
     Acoes.registrarVisita(m);
   }, [m]);
+
+  // Alternativas: quando o líder envia a resposta, este aparelho guarda os pontos de quem acertou.
+  useEffect(() => {
+    Acoes.registrarAcertos(m);
+  }, [m, versaoDocs]);
 
   useEffect(
     () =>

@@ -1,5 +1,31 @@
 // Conteúdo das etapas: tipos, conteúdo inicial (seed) e montagem a partir do documento "cont".
-import { comPrefixo, type Doc } from "./doc.ts";
+//
+// Perguntas têm três tipos, como na Célula da Visão:
+// - reflexão: conversa em voz alta; o líder envia uma resposta para aparecer nos celulares;
+// - alternativas: cada um escolhe no celular e o site corrige quando o líder envia a resposta;
+// - resposta livre: cada um escreve no celular e o líder marca quem acertou.
+// Perguntas sem tipo (salas antigas) são de reflexão.
+import { comPrefixo, valor, type Doc } from "./doc.ts";
+import { SEMENTE } from "./semente.ts";
+
+export type TipoPergunta = "reflexao" | "alternativas" | "livre";
+export const TIPOS_PERGUNTA: TipoPergunta[] = ["reflexao", "alternativas", "livre"];
+
+export const ROTULOS_TIPO: Record<TipoPergunta, string> = {
+  reflexao: "Reflexão",
+  alternativas: "Alternativas",
+  livre: "Resposta livre",
+};
+
+export const DICAS_TIPO: Record<TipoPergunta, string> = {
+  reflexao: "Todo mundo responde em voz alta. Você envia uma resposta para aparecer nos celulares.",
+  alternativas: "Cada um escolhe uma alternativa no celular. O site corrige quando você enviar a resposta.",
+  livre: "Cada um escreve a resposta no celular. Você marca quem acertou.",
+};
+
+export const LIMITES_PERGUNTA = { texto: 400, opcao: 120, opcoes: 6, pontos: 1000 };
+/** Pontos de cada acerto nas perguntas do conteúdo inicial (alternativas e resposta livre). */
+export const PONTOS_PERGUNTA = 10;
 
 export type IconeEtapa = "bussola" | "livro" | "vaso" | "bacia" | "tocha" | "arvore";
 
@@ -33,6 +59,12 @@ export interface Pergunta {
   pontoId: string;
   texto: string;
   ordem: number;
+  /** sem tipo = reflexão (salas antigas) */
+  tipo?: TipoPergunta;
+  /** só nas perguntas de alternativas (de 2 a 6) */
+  opcoes?: string[];
+  /** pontos de quem acertar (alternativas e resposta livre) */
+  pontos?: number;
 }
 
 export interface PontoC extends Ponto {
@@ -58,7 +90,7 @@ const porOrdem = <T extends { ordem: number; id: string }>(a: T, b: T) =>
 export function montarConteudo(cont: Doc | undefined): Conteudo {
   const etapas = comPrefixo<Etapa>(cont, "etapa:").map((i) => i.valor).filter(validaEtapa);
   const pontos = comPrefixo<Ponto>(cont, "ponto:").map((i) => i.valor).filter(validaPonto);
-  const perguntas = comPrefixo<Pergunta>(cont, "perg:").map((i) => i.valor).filter(validaPergunta);
+  const perguntas = comPrefixo<Pergunta>(cont, "perg:").map((i) => i.valor).filter(validaPergunta).map(normalizarPergunta);
   etapas.sort(porOrdem);
   const out: Conteudo = {
     etapas: [],
@@ -112,303 +144,49 @@ function validaPergunta(q: Pergunta): boolean {
   return !!q && texto(q.id, 60) && texto(q.pontoId, 40) && texto(q.texto, 400) && typeof q.ordem === "number";
 }
 
+/** Deixa a pergunta com tipo, alternativas e pontos válidos (o que vier estranho vira reflexão). */
+export function normalizarPergunta(q: Pergunta): Pergunta {
+  const base: Pergunta = { id: q.id, pontoId: q.pontoId, texto: q.texto, ordem: q.ordem };
+  const pontos = (x: unknown) =>
+    typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.min(LIMITES_PERGUNTA.pontos, Math.round(x))) : 0;
+  if (q.tipo === "alternativas") {
+    const opcoes = Array.isArray(q.opcoes)
+      ? q.opcoes
+          .filter((o): o is string => typeof o === "string")
+          .map((o) => o.slice(0, LIMITES_PERGUNTA.opcao))
+          .slice(0, LIMITES_PERGUNTA.opcoes)
+      : [];
+    if (opcoes.length >= 2) return { ...base, tipo: "alternativas", opcoes, pontos: pontos(q.pontos) };
+    return base;
+  }
+  if (q.tipo === "livre") return { ...base, tipo: "livre", pontos: pontos(q.pontos) };
+  return base;
+}
+
+export const tipoDe = (q: Pergunta): TipoPergunta => q.tipo ?? "reflexao";
+/** Alternativas ou resposta livre: o membro responde no celular. */
+export const respondeNoCelular = (q: Pergunta): boolean => q.tipo === "alternativas" || q.tipo === "livre";
+export const pontosDaPergunta = (q: Pergunta): number => (respondeNoCelular(q) ? (q.pontos ?? 0) : 0);
+
 export function etapaSeguinte(c: Conteudo, etapaId: string): EtapaC | undefined {
   const i = c.etapas.findIndex((e) => e.id === etapaId);
   return i >= 0 ? c.etapas[i + 1] : undefined;
 }
 
 // ---------------------------------------------------------------------------
-// Conteúdo inicial
+// Conteúdo inicial (src/lib/semente.ts)
 
 export const CORES_ETAPA = ["#F6C445", "#5AA9E6", "#B98AF5", "#2EC4B6", "#FF7A45", "#6CCB7B"];
 
-interface Semente {
-  palavra: string;
-  icone: string;
-  descricao: string;
-  versiculos: string[];
-  perguntas: string[];
-  extra?: { titulo: string; cards: CardExtra[] };
-}
-
-const SEMENTE: Array<{ id: string; nome: string; objetivo: string; icone: IconeEtapa; pontos: Semente[] }> = [
-  {
-    id: "e1",
-    nome: "Conhecendo",
-    icone: "bussola",
-    objetivo: "Conhecer Jesus, entender o Evangelho e começar um relacionamento com Deus.",
-    pontos: [
-      {
-        palavra: "JESUS",
-        icone: "cross",
-        descricao:
-          "Quem Ele é de verdade: não só um bom homem ou profeta, mas Deus que veio até nós. A pergunta é pessoal: \"e você, quem diz que Ele é?\"",
-        versiculos: ["Mt 16:13-16", "Jo 14:6"],
-        perguntas: ["O que Jesus fez por mim?", "Qual foi o motivo da morte de Cristo?"],
-      },
-      {
-        palavra: "EVANGELHO",
-        icone: "gift",
-        descricao:
-          "A boa notícia: todos pecaram e estão separados de Deus, mas Jesus pagou na cruz. A salvação é presente, não salário.",
-        versiculos: ["Rm 3:23", "Rm 6:23", "Ef 2:8-9"],
-        perguntas: ["Acha que nós merecemos Deus?", "Qual é o salário do pecado? E o presente que Deus nos dá?"],
-      },
-      {
-        palavra: "DECISÃO",
-        icone: "sailboat",
-        descricao:
-          "Passar de crer que Jesus existe para segui-lo: deixar Ele entrar no barco e ter a última palavra.",
-        versiculos: ["Lc 5:1-11", "Tg 2:19"],
-        perguntas: [
-          "O que eu preciso fazer agora para ser salvo?",
-          "Em qual área da sua vida Jesus ainda não tem a última palavra?",
-        ],
-      },
-      {
-        palavra: "DEVOCIONAL",
-        icone: "sunrise",
-        descricao: "Os primeiros passos a sós com Deus: como começar a ler a Bíblia e como orar sem fórmula.",
-        versiculos: ["Mt 6:5-13"],
-        perguntas: ["Nós devemos ter contato diário com Deus? Se sim, por quê?", "Você tem costume de ler a Bíblia?"],
-      },
-    ],
-  },
-  {
-    id: "e2",
-    nome: "Aprendendo",
-    icone: "livro",
-    objetivo: "Aprender a Palavra e firmar fundamentos bíblicos.",
-    pontos: [
-      {
-        palavra: "ESTUDO",
-        icone: "search",
-        descricao: "Aprender a estudar a Bíblia sozinho com o método ler, observar, aplicar.",
-        versiculos: ["2Tm 2:15"],
-        perguntas: [
-          "Qual a diferença entre ler a Bíblia e estudar a Bíblia?",
-          "Por que é importante entender o contexto de um texto?",
-        ],
-      },
-      {
-        palavra: "PROFUNDIDADE",
-        icone: "anchor",
-        descricao:
-          "Sair do leite para o alimento sólido. Maturidade é ter os sentidos exercitados, não só tempo de igreja.",
-        versiculos: ["Hb 5:12-14"],
-        perguntas: ["O que é ser maduro na fé?", "O que você já sabe, mas ainda não pratica?"],
-      },
-      {
-        palavra: "ORAÇÃO",
-        icone: "message-circle-heart",
-        descricao: "Usar a Palavra como ponte para orar, com os Salmos como modelo de oração honesta.",
-        versiculos: ["Sl 13", "Sl 42", "Sl 51"],
-        perguntas: ["O que é orar de verdade?", "Dá para ser sincero com Deus quando a gente ora?"],
-      },
-    ],
-  },
-  {
-    id: "e3",
-    nome: "Sendo formado",
-    icone: "vaso",
-    objetivo: "Deixar Deus transformar caráter, atitudes, pensamentos e escolhas.",
-    pontos: [
-      {
-        palavra: "EMOÇÕES",
-        icone: "heart",
-        descricao:
-          "Levar para Deus a mente e o coração do jeito que estão: medo, culpa, tristeza. Oração não é discurso bonito.",
-        versiculos: ["Sl 42"],
-        perguntas: ["Deus se importa com o que eu sinto?", "O que você faz quando está mal?"],
-      },
-      {
-        palavra: "RESTAURAÇÃO",
-        icone: "battery-charging",
-        descricao: "Deus cuida antes de enviar. Primeiro descanso e restauração, depois missão.",
-        versiculos: ["1Rs 19:4-8", "Is 42:3", "Mt 11:28-30"],
-        perguntas: ["Por que Deus cuidou de Elias antes de mandá-lo de volta?", "O que tem te cansado hoje?"],
-      },
-      {
-        palavra: "HÁBITOS",
-        icone: "smartphone",
-        descricao: "A fé que aparece nos detalhes: escolhas, palavras, uso do tempo e do celular.",
-        versiculos: [],
-        perguntas: ["Seus hábitos mostram que você é cristão?", "Suas palavras mostram quem você segue?"],
-      },
-      {
-        palavra: "CONSTÂNCIA",
-        icone: "flame",
-        descricao: "Não esfriar. Seguir firme mesmo quando a empolgação passa.",
-        versiculos: ["Gl 6:9"],
-        perguntas: ["Por que é tão fácil esfriar na fé?", "O que te faz desistir no meio do caminho?"],
-      },
-      {
-        palavra: "HUMILDADE",
-        icone: "droplets",
-        descricao:
-          "Considerar o outro superior a si mesmo. Ter dom ou experiência não dispensa ser ensinado.",
-        versiculos: ["Fp 2:3-8", "Jo 13:12-15", "At 18:24-26"],
-        perguntas: ["O que é ser humilde de verdade?", "Por que Jesus lavou os pés dos discípulos?"],
-      },
-    ],
-  },
-  {
-    id: "e4",
-    nome: "Servindo",
-    icone: "bacia",
-    objetivo:
-      "Entender o serviço cristão, a importância da igreja, a comunhão e o compromisso com o próximo.",
-    pontos: [
-      {
-        palavra: "PERTENCIMENTO",
-        icone: "house",
-        descricao:
-          "Fazer parte da família de Deus, criar raiz e não ficar com um pé dentro e outro fora.",
-        versiculos: ["Ef 2:19", "Rm 12:5"],
-        perguntas: ["O que é fazer parte da família de Deus?", "Por que precisamos da igreja?"],
-      },
-      {
-        palavra: "COMUNHÃO",
-        icone: "users",
-        descricao:
-          "Comunhão é dar prioridade ao momento certo. Mesmo sem vontade, com preguiça ou sem afinidade com alguém, não deixar de ter um momento de comunhão justamente com essa pessoa: assim glorificamos a Deus. É viver em célula, não só ir à célula: estar perto, sair juntos e se reunir além do dia da célula. Levar a comunhão a sério.",
-        versiculos: ["Rm 15:7", "1Jo 4:20", "Ef 4:2-3", "At 2:42-47"],
-        perguntas: [
-          "Comunhão depende de vontade ou de decisão?",
-          "Existe alguém na célula com quem você evita ter comunhão? Por quê?",
-        ],
-      },
-      {
-        palavra: "CORPO",
-        icone: "puzzle",
-        descricao: "A célula faz parte de algo maior, a igreja. Cada membro tem sua função.",
-        versiculos: ["1Co 12:12-27"],
-        perguntas: ["Qual é a sua função no corpo de Cristo?", "Por que a célula precisa da igreja?"],
-      },
-      {
-        palavra: "SERVIÇO",
-        icone: "hand-helping",
-        descricao: "Servir sem se esvaziar: o fazer para Deus não pode tomar o lugar de estar com Deus.",
-        versiculos: ["Lc 10:38-42"],
-        perguntas: ["Por que um cristão deve servir?", "Dá para servir muito e mesmo assim estar longe de Deus?"],
-      },
-      {
-        palavra: "EXCELÊNCIA",
-        icone: "gem",
-        descricao:
-          "Fazer tudo para a glória de Deus, nos mínimos detalhes. Cada função da célula tem um propósito, e ninguém fica sozinho, nem visitante nem membro.",
-        versiculos: ["Cl 3:23", "1Co 10:31", "Rm 15:7"],
-        perguntas: [
-          "Por que fazer as coisas com excelência glorifica a Deus?",
-          "Qual é o propósito da sua função na célula, além de cumprir uma tarefa?",
-        ],
-        extra: {
-          titulo: "O propósito de cada função",
-          cards: [
-            {
-              titulo: "DINÂMICA",
-              texto:
-                "Não é só para jogar e se divertir. Quebra o gelo, chama a atenção do visitante e faz ele participar mais. Quem conduz pensa na célula durante a semana.",
-            },
-            { titulo: "LOUVOR", texto: "Tira o foco de nós e coloca em Deus, e prepara o coração para a Palavra." },
-            { titulo: "PALAVRA", texto: "Não é palestra, é conversa. Leva a Bíblia para a vida real de quem está ali." },
-            { titulo: "ORAÇÃO", texto: "Cuida das necessidades reais. Ninguém sai sem alguém ter orado por ele." },
-            {
-              titulo: "ACOLHIMENTO",
-              texto:
-                "Receber na porta, chamar pelo nome, sentar perto do visitante e mandar mensagem depois. Ninguém fica sozinho.",
-            },
-            { titulo: "LANCHE", texto: "A mesa aproxima. É onde as conversas de verdade acontecem." },
-            { titulo: "MÍDIA", texto: "Registra e divulga, e faz a célula ser lembrada durante a semana." },
-            { titulo: "ANFITRIÃO", texto: "A casa preparada mostra que a gente estava esperando cada pessoa." },
-          ],
-        },
-      },
-      {
-        palavra: "EVANGELISMO",
-        icone: "megaphone",
-        descricao: "Levar alguém até Jesus de forma simples: testemunhar, convidar, compartilhar a fé.",
-        versiculos: ["Jo 1:40-42", "At 1:8", "1Pe 3:15"],
-        perguntas: ["Por que devemos falar de Jesus?", "Quem te levou até Jesus?"],
-      },
-    ],
-  },
-  {
-    id: "e5",
-    nome: "Liderando",
-    icone: "tocha",
-    objetivo: "Desenvolver responsabilidade espiritual e influenciar pelo exemplo.",
-    pontos: [
-      {
-        palavra: "DELEGAÇÃO",
-        icone: "network",
-        descricao: "Líder que faz tudo sozinho se esgota e não forma ninguém. Liderar é distribuir.",
-        versiculos: ["Êx 18:13-23"],
-        perguntas: ["Por que um líder não deve fazer tudo sozinho?", "O que Jetro ensinou a Moisés?"],
-      },
-      {
-        palavra: "EXEMPLO",
-        icone: "footprints",
-        descricao: "Autoridade de verdade se mostra servindo, como Jesus lavando os pés.",
-        versiculos: ["Jo 13:12-15"],
-        perguntas: ["O que é liderar pelo exemplo?", "Como Jesus liderou?"],
-      },
-      {
-        palavra: "APRENDIZADO",
-        icone: "graduation-cap",
-        descricao: "O líder continua sendo ensinado. Ser ensinável é sinal de maturidade.",
-        versiculos: ["At 18:24-26"],
-        perguntas: ["Por que um líder precisa continuar aprendendo?", "Como você reage quando é corrigido?"],
-      },
-    ],
-  },
-  {
-    id: "e6",
-    nome: "Multiplicando",
-    icone: "arvore",
-    objetivo: "Compartilhar a fé, ajudar outros a crescer e formar novos discípulos.",
-    pontos: [
-      {
-        palavra: "MULTIPLICAÇÃO",
-        icone: "sprout",
-        descricao: "Formar pessoas que formam outras pessoas: quatro gerações num só versículo.",
-        versiculos: ["2Tm 2:2"],
-        perguntas: ["O que é fazer discípulos?", "Quem investiu em você na fé?"],
-      },
-      {
-        // Completado com sugestão (o texto original veio cortado). Editável no painel do líder.
-        palavra: "PASTOREIO",
-        icone: "heart-handshake",
-        descricao: "Cuidar de quem está frágil. Quem já caiu e foi restaurado entende melhor o outro.",
-        versiculos: ["Jo 21:15-17", "Gl 6:1-2", "1Pe 5:2-3"],
-        perguntas: [
-          "Por que Jesus restaurou Pedro antes de dizer \"apascenta as minhas ovelhas\"?",
-          "Quem perto de você está frágil hoje, e como você pode cuidar dessa pessoa?",
-        ],
-      },
-      {
-        // Sugestão para fechar a etapa. Editável ou removível no painel do líder.
-        palavra: "ENVIO",
-        icone: "send",
-        descricao:
-          "Multiplicar também é enviar: preparar alguém para ir além de você, liderar uma nova célula e celebrar quando ela nasce.",
-        versiculos: ["Mt 28:18-20", "At 13:1-3"],
-        perguntas: [
-          "O que Jesus quis dizer com \"fazei discípulos de todas as nações\"?",
-          "Quem você está preparando para ir além de você?",
-        ],
-      },
-    ],
-  },
-];
-
-const slug = (s: string) =>
+export const slug = (s: string) =>
   s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+export const idDoPonto = (palavra: string) => `p-${slug(palavra)}`;
 
 /** Entradas do documento "cont" com o conteúdo inicial. */
 export function conteudoInicial(): Record<string, unknown> {
@@ -417,7 +195,7 @@ export function conteudoInicial(): Record<string, unknown> {
     const etapa: Etapa = { id: e.id, nome: e.nome, objetivo: e.objetivo, icone: e.icone, cor: CORES_ETAPA[i], ordem: (i + 1) * 10 };
     out[`etapa:${e.id}`] = etapa;
     e.pontos.forEach((p, j) => {
-      const id = `p-${slug(p.palavra)}`;
+      const id = idDoPonto(p.palavra);
       const ponto: Ponto = {
         id,
         etapaId: e.id,
@@ -429,11 +207,68 @@ export function conteudoInicial(): Record<string, unknown> {
         extra: p.extra ?? null,
       };
       out[`ponto:${id}`] = ponto;
-      p.perguntas.forEach((texto, k) => {
-        const pergunta: Pergunta = { id: `${id}-${k + 1}`, pontoId: id, texto, ordem: (k + 1) * 10 };
+      p.perguntas.forEach((q, k) => {
+        const pergunta: Pergunta = { id: `${id}-${q.n}`, pontoId: id, texto: q.texto, ordem: (k + 1) * 10 };
+        if (q.tipo === "alternativas" && q.opcoes) Object.assign(pergunta, { tipo: q.tipo, opcoes: q.opcoes, pontos: PONTOS_PERGUNTA });
+        else if (q.tipo === "livre") Object.assign(pergunta, { tipo: q.tipo, pontos: PONTOS_PERGUNTA });
         out[`perg:${pergunta.id}`] = pergunta;
       });
     });
   });
   return out;
+}
+
+export interface PerguntaBase {
+  etapaId: string;
+  tipo: TipoPergunta;
+  opcoes?: string[];
+  certa?: number;
+  resposta: string;
+}
+
+let cacheBase: Map<string, PerguntaBase> | null = null;
+
+/** Perguntas do conteúdo inicial por id, com a alternativa certa e a resposta preparada. */
+export function perguntasBase(): Map<string, PerguntaBase> {
+  if (cacheBase) return cacheBase;
+  const out = new Map<string, PerguntaBase>();
+  for (const e of SEMENTE)
+    for (const p of e.pontos)
+      for (const q of p.perguntas)
+        out.set(`${idDoPonto(p.palavra)}-${q.n}`, {
+          etapaId: e.id,
+          tipo: q.tipo ?? "reflexao",
+          ...(q.opcoes ? { opcoes: q.opcoes, certa: q.certa } : {}),
+          resposta: q.resposta,
+        });
+  cacheBase = out;
+  return out;
+}
+
+/**
+ * Quantas coisas a sala tem diferentes do conteúdo inicial (etapas, partes e perguntas que mudaram,
+ * faltam ou sobram). 0 = a sala está igual ao projeto.
+ */
+export function diferencasDoInicial(cont: Doc | undefined): number {
+  const base = conteudoInicial();
+  let n = 0;
+  for (const [k, v] of Object.entries(base)) {
+    const atual = valor<unknown>(cont, k);
+    if (atual === undefined || JSON.stringify(ordenado(atual)) !== JSON.stringify(ordenado(v))) n++;
+  }
+  for (const k of Object.keys(cont ?? {}))
+    if (/^(etapa|ponto|perg):/.test(k) && !(k in base) && valor<unknown>(cont, k) !== undefined) n++;
+  return n;
+}
+
+function ordenado(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(ordenado);
+  if (x && typeof x === "object")
+    return Object.fromEntries(
+      Object.entries(x as Record<string, unknown>)
+        .filter(([, v]) => v !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([k, v]) => [k, ordenado(v)]),
+    );
+  return x;
 }

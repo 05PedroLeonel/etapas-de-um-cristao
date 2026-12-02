@@ -1,13 +1,15 @@
 // Respostas: o líder prepara e envia a resposta de cada pergunta.
 // "Enviar" mostra na hora para quem está na pergunta; vale até a próxima rodada.
-import { Check, Save, Send, Undo2 } from "lucide-react";
+// Alternativas: enviar revela a alternativa certa e o site corrige. Resposta livre: o líder vê o que
+// cada um escreveu e marca quem acertou.
+import { Check, CheckCircle2, ListChecks, MessageCircle, PenLine, Save, Send, TriangleAlert, Undo2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Acoes from "../lib/acoes";
-import type { Pergunta, PontoC } from "../lib/conteudo";
+import { pontosDaPergunta, ROTULOS_TIPO, tipoDe, type Pergunta, type PontoC } from "../lib/conteudo";
 import { sugestaoDeResposta } from "../lib/gabarito";
 import { passosDaEtapa, type Liberada, type VisaoMembro } from "../lib/visao";
 import { Personagem, primeiroNome, useAvisar } from "../ui/comum";
-import { useConteudo, useGabarito, useLiberadas, useMembros, useMotor } from "../ui/contexto";
+import { certaDe, useCertas, useConteudo, useGabarito, useLiberadas, useMembros, useMotor } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { IconeEtapa, IconePonto } from "../ui/icones";
 
@@ -23,6 +25,7 @@ export function CaixaEnviar({
   liberada,
   base,
   nela,
+  membrosEtapa,
   mostrarSalvar,
 }: {
   pergunta: Pergunta;
@@ -33,24 +36,32 @@ export function CaixaEnviar({
   base: string;
   /** quem está nesta pergunta agora */
   nela?: VisaoMembro[];
+  /** todos os membros da etapa (para ver as respostas de alternativas e de resposta livre) */
+  membrosEtapa?: VisaoMembro[];
   mostrarSalvar?: boolean;
 }) {
   const m = useMotor();
   const avisar = useAvisar();
-  const inicial = liberada?.texto ?? base;
+  const certas = useCertas();
+  const tipo = tipoDe(pergunta);
+  const certa = certaDe(pergunta, certas);
+  const pts = pontosDaPergunta(pergunta);
+  const inicial = liberada ? liberada.texto : base;
   const [texto, setTexto] = useState(inicial);
   const [editado, setEditado] = useState(false);
   useEffect(() => {
     if (!editado) setTexto(inicial);
   }, [inicial, editado]);
   const limpo = texto.trim();
-  const mudou = limpo !== (liberada?.texto ?? "").trim();
+  const mudou = limpo !== (liberada?.texto ?? "").trim() || (tipo === "alternativas" && liberada?.c !== certa);
+  const podeEnviar = !!limpo || (tipo === "alternativas" && certa !== undefined);
   const esperando = (nela ?? []).length;
+  const respondentes = (membrosEtapa ?? []).filter((v) => v.respostas.has(pergunta.id));
 
   const enviar = () => {
-    if (!limpo) return;
-    Acoes.enviarResposta(m, pergunta.id, limpo);
-    if (limpo !== base.trim()) Acoes.salvarGabarito(m, pergunta.id, limpo);
+    if (!podeEnviar) return;
+    Acoes.enviarResposta(m, pergunta.id, limpo, tipo === "alternativas" ? certa : undefined);
+    if (limpo && limpo !== base.trim()) Acoes.salvarGabarito(m, pergunta.id, limpo);
     setEditado(false);
     tocar("ok");
     avisar({ texto: esperando ? `Resposta enviada para ${esperando} ${esperando === 1 ? "pessoa" : "pessoas"}.` : "Resposta enviada.", tipo: "ok" });
@@ -73,6 +84,83 @@ export function CaixaEnviar({
         ) : null}
       </div>
       <p className="caixa-enviar-pergunta">{pergunta.texto}</p>
+      <p className="caixa-enviar-tipo">
+        {tipo === "alternativas" ? <ListChecks size={14} /> : tipo === "livre" ? <PenLine size={14} /> : <MessageCircle size={14} />}{" "}
+        {ROTULOS_TIPO[tipo]}
+        {pts > 0 ? ` · vale ${pts} pontos` : ""}
+        {(tipo === "alternativas" || tipo === "livre") && membrosEtapa ? ` · ${respondentes.length} ${respondentes.length === 1 ? "respondeu" : "responderam"}` : ""}
+      </p>
+      {tipo === "alternativas" && (
+        <>
+          <ul className="opcoes-lider">
+            {(pergunta.opcoes ?? []).map((o, i) => {
+              const quem = respondentes.filter((v) => v.respostas.get(pergunta.id)?.o === i);
+              return (
+                <li key={i} className={i === certa ? "certa" : ""}>
+                  <span className="alternativa-letra">{LETRAS[i]}</span>
+                  <span className="opcao-lider-texto">{o}</span>
+                  {i === certa && <CheckCircle2 size={16} aria-label="Alternativa certa" />}
+                  {membrosEtapa && (
+                    <span className="opcao-lider-quem" title={quem.map((v) => v.nome).join(", ")}>
+                      {quem.slice(0, 4).map((v) => (
+                        <Personagem key={v.pid} nome={v.nome} cor={v.cor} tamanho={20} />
+                      ))}
+                      <b>{quem.length}</b>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {certa === undefined && (
+            <p className="aviso-certa">
+              <TriangleAlert size={14} /> Marque a alternativa certa na aba Conteúdo para o site corrigir.
+            </p>
+          )}
+        </>
+      )}
+      {tipo === "livre" && membrosEtapa && (
+        <ul className="respostas-livres">
+          {respondentes.length === 0 && <li className="vazia">Ninguém escreveu ainda.</li>}
+          {respondentes.map((v) => {
+            const r = v.respostas.get(pergunta.id);
+            const marca = v.marcas.get(pergunta.id);
+            return (
+              <li key={v.pid} className={marca === true ? "certa" : marca === false ? "errada" : ""}>
+                <Personagem nome={v.nome} cor={v.cor} tamanho={26} />
+                <div className="resposta-livre-textos">
+                  <strong>{primeiroNome(v.nome)}</strong>
+                  <p>{r?.t}</p>
+                </div>
+                <div className="marcar-acerto">
+                  <button
+                    className={`botao-icone mini ${marca === true ? "ativo-ok" : ""}`}
+                    aria-label={`${primeiroNome(v.nome)} acertou`}
+                    aria-pressed={marca === true}
+                    onClick={() => {
+                      Acoes.marcarAcerto(m, v.pid, pergunta.id, marca === true ? null : true);
+                      tocar("toque");
+                    }}
+                  >
+                    <Check size={16} />
+                  </button>
+                  <button
+                    className={`botao-icone mini ${marca === false ? "ativo-erro" : ""}`}
+                    aria-label={`${primeiroNome(v.nome)} não acertou`}
+                    aria-pressed={marca === false}
+                    onClick={() => {
+                      Acoes.marcarAcerto(m, v.pid, pergunta.id, marca === false ? null : false);
+                      tocar("toque");
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {esperando > 0 && (
         <div className="caixa-enviar-gente">
           {(nela ?? []).map((v) => (
@@ -88,11 +176,15 @@ export function CaixaEnviar({
         }}
         rows={4}
         maxLength={Acoes.MAX_RESPOSTA_LIDER}
-        placeholder="Escreva a resposta que vai aparecer no celular dos membros"
+        placeholder={
+          tipo === "alternativas"
+            ? "Explicação que aparece junto com a alternativa certa (opcional)"
+            : "Escreva a resposta que vai aparecer no celular dos membros"
+        }
         aria-label={`Resposta para: ${pergunta.texto}`}
       />
       <div className="linha-botoes">
-        <button className="botao primario pequeno" disabled={!limpo || (!!liberada && !mudou)} onClick={enviar}>
+        <button className="botao primario pequeno" disabled={!podeEnviar || (!!liberada && !mudou)} onClick={enviar}>
           {liberada && !mudou ? (
             <>
               <Check size={16} /> Enviada
@@ -134,6 +226,8 @@ export function CaixaEnviar({
   );
 }
 
+const LETRAS = ["A", "B", "C", "D", "E", "F"];
+
 export function Respostas() {
   const conteudo = useConteudo();
   const membros = useMembros();
@@ -173,6 +267,7 @@ export function Respostas() {
                   liberada={liberadas.get(p.pergunta.id)}
                   base={respostaBase(gab, p.pergunta.id)}
                   nela={aqui.filter((v) => !v.posicao?.final && v.posicao?.perguntaId === p.pergunta.id)}
+                  membrosEtapa={aqui}
                   mostrarSalvar
                 />
               ))}

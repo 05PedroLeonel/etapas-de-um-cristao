@@ -162,6 +162,7 @@ function EtapaAoVivo({
               liberada={liberadas.get(p.pergunta.id)}
               base={respostaBase(gab, p.pergunta.id)}
               nela={porPergunta.get(p.pergunta.id)}
+              membrosEtapa={membros}
             />
           ))
         )}

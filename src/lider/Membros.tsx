@@ -1,5 +1,5 @@
-// Membros: todos da célula com a etapa, os pontos e as respostas finais de cada um.
-import { Users } from "lucide-react";
+// Membros: todos da célula com a etapa, os pontos, as respostas da rodada e as respostas finais de cada um.
+import { CheckCircle2, Users, XCircle } from "lucide-react";
 import { ROTULOS, ROTULOS_CURTOS } from "../lib/pontos";
 import { passosDaEtapa, ROTULO_STATUS, statusDe } from "../lib/visao";
 import { dataHora, Folha, Personagem, tempoRelativo, Vazio } from "../ui/comum";
@@ -95,6 +95,12 @@ export function MembroFolha({ pid, aoFechar }: { pid: string | null; aoFechar: (
                 <dd>{ROTULO_STATUS[statusDe(v, liberadas)]}</dd>
               </>
             )}
+            {v.acertos > 0 && (
+              <>
+                <dt>Pontos das perguntas</dt>
+                <dd>{v.acertos}</dd>
+              </>
+            )}
             {v.finalDaRodada && (
               <>
                 <dt>Resposta final</dt>
@@ -104,6 +110,36 @@ export function MembroFolha({ pid, aoFechar }: { pid: string | null; aoFechar: (
               </>
             )}
           </dl>
+          {v.respostas.size > 0 && (
+            <>
+              <h3 className="mini-titulo">Respostas nesta rodada</h3>
+              <ul className="lista-respostas-membro">
+                {[...v.respostas.entries()].map(([qid, r]) => {
+                  const q = conteudo.pergunta.get(qid);
+                  if (!q) return null;
+                  const rev = liberadas.get(qid);
+                  const acertou =
+                    q.tipo === "alternativas"
+                      ? rev?.c !== undefined
+                        ? r.o === rev.c
+                        : undefined
+                      : v.marcas.get(qid);
+                  return (
+                    <li key={qid}>
+                      <span className="lista-respostas-pergunta">{q.texto}</span>
+                      <span className="lista-respostas-resposta">
+                        {q.tipo === "alternativas" && r.o !== undefined
+                          ? `${"ABCDEF"[r.o]}) ${q.opcoes?.[r.o] ?? ""}`
+                          : (r.t ?? "")}
+                        {acertou === true && <CheckCircle2 size={16} className="certo" aria-label="Acertou" />}
+                        {acertou === false && <XCircle size={16} className="errado" aria-label="Não acertou" />}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
           <h3 className="mini-titulo">Respostas finais</h3>
           {v.finais.length === 0 ? (
             <p className="dica">Ainda não respondeu nenhuma pergunta final.</p>

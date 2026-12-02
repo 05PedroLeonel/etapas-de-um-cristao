@@ -1090,6 +1090,20 @@ export class Motor {
     return out;
   }
 
+  /** Alternativas certas que os líderes marcaram no editor (só no aparelho de líder). */
+  certas(): Map<string, number> {
+    const out = new Map<string, number>();
+    const prefixo = `${this.t.base}/gab/`;
+    for (const [t, d] of this.docs) {
+      if (!t.startsWith(prefixo)) continue;
+      for (const k of Object.keys(d)) {
+        const v = d[k][2];
+        if (k.startsWith("c:") && typeof v === "number" && Number.isInteger(v) && v >= 0) out.set(k.slice(2), v);
+      }
+    }
+    return out;
+  }
+
   temConfiguracao(): boolean {
     return this.docs.has(this.t.cfg) && this.docs.has(this.t.cont);
   }

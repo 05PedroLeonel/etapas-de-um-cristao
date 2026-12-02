@@ -30,8 +30,13 @@ transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do co
 1. Entra na sala, coloca o nome e escolhe a cor do personagem (sem e-mail).
 2. Na página inicial vê **o caminho** com as 6 etapas, cada personagem parado na etapa que a pessoa escolheu.
    Toca na etapa em que acha que está.
-3. As perguntas aparecem **uma de cada vez**, só para refletir: a pessoa lê em voz alta e responde na conversa.
-4. O líder **envia a resposta** e ela aparece na hora no celular. Aí a pessoa segue para a próxima.
+3. As perguntas aparecem **uma de cada vez**, de três tipos (como na Célula da Visão):
+   - **Reflexão**: a pessoa lê em voz alta e responde na conversa.
+   - **Alternativas**: cada um escolhe uma alternativa no celular (dá para trocar até o líder enviar a resposta).
+   - **Resposta livre**: cada um escreve a resposta no celular.
+4. O líder **envia a resposta** e ela aparece na hora no celular. Nas alternativas o site mostra a certa e corrige;
+   na resposta livre o líder marca quem acertou. Cada acerto vale **pontos** (10 nas perguntas do conteúdo inicial,
+   ajustável por pergunta). Aí a pessoa segue para a próxima.
 5. No fim da etapa vem a **pergunta final**: "Sua vida hoje é condizente com o que o cristão precisa ser em cada um
    desses pontos?" (Sim, 80% ou mais / Metade / Menos que a metade). A resposta dá **pontos** (30 / 20 / 10 por
    padrão, ajustável) e vale uma vez por rodada.
@@ -43,9 +48,16 @@ transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do co
 - **Ao vivo**: em que parte da etapa está o personagem de cada membro, quem está esperando resposta (com a resposta
   já preparada, é só tocar em Enviar), a resposta final e os pontos de cada um. **Nova rodada** volta todo mundo
   para a primeira pergunta.
-- **Respostas**: preparar e enviar a resposta de qualquer pergunta. Já vêm sugestões para o conteúdo inicial.
-- **Membros**, **Conteúdo** (editar etapas, partes e perguntas) e **Ajustes** (link e QR, pontos, senhas, zerar,
-  backup).
+- **Respostas**: preparar e enviar a resposta de qualquer pergunta. Já vêm respostas prontas para o conteúdo
+  inicial. Nas alternativas aparece quantos escolheram cada uma (e a certa); na resposta livre aparece o que cada um
+  escreveu, com ✓ e ✗ para marcar quem acertou.
+- **Membros**, **Conteúdo** (editar etapas, partes e perguntas: tipo, alternativas, a certa e os pontos) e
+  **Ajustes** (link e QR, pontos, senhas, perguntas do projeto, zerar, backup).
+
+**Conteúdo inicial** (`src/lib/semente.ts`): 6 etapas, 25 partes e 77 perguntas (23 de reflexão, 28 de alternativas
+e 26 de resposta livre), com as respostas prontas para os líderes. Toda sala nova começa com ele. Salas criadas antes
+de uma mudança continuam com as perguntas antigas até um líder tocar em **Ajustes › Perguntas do projeto ›
+Atualizar perguntas desta sala** (o site não consegue mudar o conteúdo de uma sala sozinho).
 
 ## Sem servidor (no estilo do Dizisso)
 
@@ -68,8 +80,9 @@ as mensagens, qualquer aparelho que tenha uma cópia reenvia sozinho.
 
 - **Link = chave.** O link `.../#c=<chave>.<impressão>` traz a chave da célula (AES-256-GCM) e a impressão da chave
   dos líderes. O `#` nunca é enviado ao servidor. Os tópicos dos relays são hashes, sem nomes.
-- **Resposta final de ponta a ponta.** Cada jogador tem chaves próprias (ECDSA + ECDH P-256). A resposta da
-  pergunta final é cifrada para os líderes: só a própria pessoa e a liderança leem. Os outros veem nome, cor,
+- **Respostas de ponta a ponta.** Cada jogador tem chaves próprias (ECDSA + ECDH P-256). As respostas (alternativas,
+  resposta livre e pergunta final) e as marcas dos líderes são cifradas entre a pessoa e os líderes: só a própria
+  pessoa e a liderança leem. A alternativa certa fica num documento só dos líderes até eles enviarem a resposta. Os outros veem nome, cor,
   etapa, em que pergunta a pessoa está e se está online.
 - **Salas fechadas.** O nome da célula, o setor, a unidade e a senha da sala geram (PBKDF2, 300 mil iterações) uma
   chave e um tópico só daquela sala; lá fica, cifrado, o link da célula. Sem a senha certa não dá nem para achar a

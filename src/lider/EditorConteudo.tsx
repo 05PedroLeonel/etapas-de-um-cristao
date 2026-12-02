@@ -1,13 +1,24 @@
 // Conteúdo: editar etapas, objetivos, pontos, descrições, versículos, perguntas e cards extras.
 // Adicionar, remover e reordenar. As mudanças chegam a todos os aparelhos na hora.
+// Cada pergunta tem um tipo (reflexão, alternativas ou resposta livre) e, se valer, os pontos.
+// A alternativa certa fica num documento só dos líderes.
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Acoes from "../lib/acoes";
-import type { CardExtra, EtapaC, Pergunta, PontoC } from "../lib/conteudo";
-import { CORES_ETAPA } from "../lib/conteudo";
+import type { CardExtra, EtapaC, Pergunta, PontoC, TipoPergunta } from "../lib/conteudo";
+import {
+  CORES_ETAPA,
+  DICAS_TIPO,
+  LIMITES_PERGUNTA,
+  normalizarPergunta,
+  PONTOS_PERGUNTA,
+  ROTULOS_TIPO,
+  tipoDe,
+  TIPOS_PERGUNTA,
+} from "../lib/conteudo";
 import { idAleatorio } from "../lib/crypto";
 import { Confirmar, estilo, useAvisar } from "../ui/comum";
-import { useConteudo, useMotor } from "../ui/contexto";
+import { certaDe, useCertas, useConteudo, useMotor } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { ICONES_PONTO, IconeEtapa, IconePonto, NOMES_ICONES_ETAPA } from "../ui/icones";
 
@@ -202,17 +213,36 @@ interface PerguntaEditavel {
   texto: string;
   ordem: number;
   nova?: boolean;
+  tipo: TipoPergunta;
+  opcoes: string[];
+  /** índice da alternativa certa (-1 = nenhuma marcada) */
+  certa: number;
+  pontos: number;
 }
+
+const LETRAS = ["A", "B", "C", "D", "E", "F"];
+const limitarPontos = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(LIMITES_PERGUNTA.pontos, Math.round(n))) : 0);
 
 function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: PontoC; proximo?: PontoC }) {
   const m = useMotor();
   const avisar = useAvisar();
+  const certas = useCertas();
   const base = () => ({
     palavra: ponto.palavra,
     descricao: ponto.descricao,
     versiculos: ponto.versiculos.join("; "),
     icone: ponto.icone,
-    perguntas: ponto.perguntas.map((q): PerguntaEditavel => ({ id: q.id, texto: q.texto, ordem: q.ordem })),
+    perguntas: ponto.perguntas.map(
+      (q): PerguntaEditavel => ({
+        id: q.id,
+        texto: q.texto,
+        ordem: q.ordem,
+        tipo: tipoDe(q),
+        opcoes: q.opcoes ?? [],
+        certa: certaDe(q, certas) ?? -1,
+        pontos: q.pontos ?? PONTOS_PERGUNTA,
+      }),
+    ),
     extraTitulo: ponto.extra?.titulo ?? "",
     cards: (ponto.extra?.cards ?? []).map((c) => ({ ...c })),
   });
@@ -245,19 +275,46 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
       },
     };
     const ficam = new Set<string>();
+    const novasCertas = new Map<string, number | null>();
+    const erros: string[] = [];
     f.perguntas.forEach((q, i) => {
-      const texto = q.texto.trim().slice(0, 400);
+      const texto = q.texto.trim().slice(0, LIMITES_PERGUNTA.texto);
       if (!texto) return;
       ficam.add(q.id);
-      const atual = ponto.perguntas.find((x) => x.id === q.id);
       const ordem = (i + 1) * 10;
-      if (!atual || atual.texto !== texto || atual.ordem !== ordem) {
-        const p: Pergunta = { id: q.id, pontoId: ponto.id, texto, ordem };
-        valores[`perg:${q.id}`] = p;
+      let nova: Pergunta = { id: q.id, pontoId: ponto.id, texto, ordem };
+      if (q.tipo === "alternativas") {
+        const pares = q.opcoes.map((o, k) => ({ o: o.trim().slice(0, LIMITES_PERGUNTA.opcao), k })).filter((x) => x.o);
+        if (pares.length < 2) {
+          erros.push(`A pergunta ${i + 1} precisa de pelo menos 2 alternativas.`);
+          return;
+        }
+        const certa = pares.findIndex((x) => x.k === q.certa);
+        if (certa < 0) {
+          erros.push(`Marque a alternativa certa da pergunta ${i + 1}.`);
+          return;
+        }
+        nova = { ...nova, tipo: "alternativas", opcoes: pares.map((x) => x.o), pontos: limitarPontos(q.pontos) };
+        if (certas.get(q.id) !== certa) novasCertas.set(q.id, certa);
+      } else {
+        if (q.tipo === "livre") nova = { ...nova, tipo: "livre", pontos: limitarPontos(q.pontos) };
+        if (certas.has(q.id)) novasCertas.set(q.id, null);
       }
+      const atual = ponto.perguntas.find((x) => x.id === q.id);
+      if (!atual || JSON.stringify(normalizarPergunta(atual)) !== JSON.stringify(nova)) valores[`perg:${q.id}`] = nova;
     });
-    for (const q of ponto.perguntas) if (!ficam.has(q.id)) valores[`perg:${q.id}`] = null;
+    if (erros.length) {
+      tocar("erro");
+      avisar({ texto: erros[0], tipo: "erro", duracao: 6000 });
+      return;
+    }
+    for (const q of ponto.perguntas) {
+      if (ficam.has(q.id)) continue;
+      valores[`perg:${q.id}`] = null;
+      if (certas.has(q.id)) novasCertas.set(q.id, null);
+    }
     m.escrever(m.t.cont, valores);
+    for (const [id, c] of novasCertas) Acoes.salvarCerta(m, id, c);
     tocar("ok");
     setSalvo(true);
     setTimeout(() => setSalvo(false), 2000);
@@ -315,43 +372,142 @@ function EditorPonto({ ponto, anterior, proximo }: { ponto: PontoC; anterior?: P
           <input value={f.versiculos} onChange={(e) => setF({ ...f, versiculos: e.target.value })} placeholder="Mt 16:13-16; Jo 14:6" />
         </label>
         <fieldset className="editor-perguntas">
-          <legend>Perguntas de reflexão</legend>
-          {f.perguntas.map((q, i) => (
-            <div key={q.id} className="linha-pergunta">
-              <span className="numero-pergunta">{i + 1}</span>
-              <input
-                value={q.texto}
-                onChange={(e) => {
-                  const l = [...f.perguntas];
-                  l[i] = { ...q, texto: e.target.value };
-                  setF({ ...f, perguntas: l });
-                }}
-                maxLength={400}
-                aria-label={`Pergunta ${i + 1}`}
-              />
-              <button type="button" className="botao-icone mini" onClick={() => moverPergunta(i, -1)} aria-label="Subir">
-                <ArrowUp size={15} />
-              </button>
-              <button type="button" className="botao-icone mini" onClick={() => moverPergunta(i, 1)} aria-label="Descer">
-                <ArrowDown size={15} />
-              </button>
-              <button
-                type="button"
-                className="botao-icone mini"
-                onClick={() => setF({ ...f, perguntas: f.perguntas.filter((_, j) => j !== i) })}
-                aria-label="Remover pergunta"
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
-          ))}
+          <legend>Perguntas</legend>
+          {f.perguntas.map((q, i) => {
+            const mudar = (novo: Partial<PerguntaEditavel>) => {
+              const l = [...f.perguntas];
+              l[i] = { ...q, ...novo };
+              setF({ ...f, perguntas: l });
+            };
+            return (
+              <div key={q.id} className={`pergunta-editor tipo-${q.tipo}`}>
+                <div className="linha-pergunta">
+                  <span className="numero-pergunta">{i + 1}</span>
+                  <input
+                    value={q.texto}
+                    onChange={(e) => mudar({ texto: e.target.value })}
+                    maxLength={LIMITES_PERGUNTA.texto}
+                    aria-label={`Pergunta ${i + 1}`}
+                  />
+                  <button type="button" className="botao-icone mini" onClick={() => moverPergunta(i, -1)} aria-label="Subir">
+                    <ArrowUp size={15} />
+                  </button>
+                  <button type="button" className="botao-icone mini" onClick={() => moverPergunta(i, 1)} aria-label="Descer">
+                    <ArrowDown size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="botao-icone mini"
+                    onClick={() => setF({ ...f, perguntas: f.perguntas.filter((_, j) => j !== i) })}
+                    aria-label="Remover pergunta"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+                <div className="pergunta-config">
+                  <label className="campo-mini">
+                    <span>Tipo</span>
+                    <select
+                      value={q.tipo}
+                      onChange={(e) => {
+                        const tipo = e.target.value as TipoPergunta;
+                        mudar({ tipo, opcoes: tipo === "alternativas" && q.opcoes.length < 2 ? ["", "", "", ""] : q.opcoes });
+                      }}
+                      aria-label={`Tipo da pergunta ${i + 1}`}
+                    >
+                      {TIPOS_PERGUNTA.map((t) => (
+                        <option key={t} value={t}>
+                          {ROTULOS_TIPO[t]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {q.tipo !== "reflexao" && (
+                    <label className="campo-mini estreito">
+                      <span>Pontos</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={LIMITES_PERGUNTA.pontos}
+                        value={q.pontos}
+                        onChange={(e) => mudar({ pontos: Number(e.target.value) })}
+                        aria-label={`Pontos da pergunta ${i + 1}`}
+                      />
+                    </label>
+                  )}
+                  <small className="pergunta-config-dica">{DICAS_TIPO[q.tipo]}</small>
+                </div>
+                {q.tipo === "alternativas" && (
+                  <div className="editor-opcoes">
+                    {q.opcoes.map((o, k) => (
+                      <div key={k} className={`linha-opcao ${q.certa === k ? "certa" : ""}`}>
+                        <span className="alternativa-letra">{LETRAS[k]}</span>
+                        <input
+                          value={o}
+                          onChange={(e) => {
+                            const opcoes = [...q.opcoes];
+                            opcoes[k] = e.target.value;
+                            mudar({ opcoes });
+                          }}
+                          maxLength={LIMITES_PERGUNTA.opcao}
+                          placeholder={`Alternativa ${LETRAS[k]}`}
+                          aria-label={`Alternativa ${LETRAS[k]} da pergunta ${i + 1}`}
+                        />
+                        <button
+                          type="button"
+                          className="marcar-certa"
+                          aria-pressed={q.certa === k}
+                          aria-label={`Alternativa ${LETRAS[k]} é a certa`}
+                          onClick={() => mudar({ certa: k })}
+                        >
+                          <Check size={14} /> <span>Certa</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="botao-icone mini"
+                          disabled={q.opcoes.length <= 2}
+                          aria-label={`Remover a alternativa ${LETRAS[k]}`}
+                          onClick={() =>
+                            mudar({
+                              opcoes: q.opcoes.filter((_, j) => j !== k),
+                              certa: q.certa === k ? -1 : q.certa > k ? q.certa - 1 : q.certa,
+                            })
+                          }
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                    {q.opcoes.length < LIMITES_PERGUNTA.opcoes && (
+                      <button type="button" className="botao secundario pequeno" onClick={() => mudar({ opcoes: [...q.opcoes, ""] })}>
+                        <Plus size={14} /> Alternativa
+                      </button>
+                    )}
+                    {q.certa < 0 && <p className="aviso-certa">Toque em “Certa” na alternativa correta.</p>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
           <button
             type="button"
             className="botao secundario pequeno"
             onClick={() =>
               setF({
                 ...f,
-                perguntas: [...f.perguntas, { id: `${ponto.id}-${idAleatorio(3)}`, texto: "", ordem: 0, nova: true }],
+                perguntas: [
+                  ...f.perguntas,
+                  {
+                    id: `${ponto.id}-${idAleatorio(3)}`,
+                    texto: "",
+                    ordem: 0,
+                    nova: true,
+                    tipo: "reflexao",
+                    opcoes: [],
+                    certa: -1,
+                    pontos: PONTOS_PERGUNTA,
+                  },
+                ],
               })
             }
           >

@@ -1,5 +1,13 @@
 // Visões derivadas (funções puras): em que pergunta cada membro está, respostas que os líderes
-// enviaram, resposta final de cada etapa e pontos. Jogador e líder usam exatamente as mesmas regras.
+// enviaram, respostas dos membros nas perguntas de alternativas e de resposta livre, resposta final
+// de cada etapa e pontos. Jogador e líder usam exatamente as mesmas regras.
+//
+// Pontos das perguntas:
+// - Alternativas: o líder envia a resposta com a alternativa certa (lib/<etapa>, "r:<pergunta>": { texto, c }).
+//   Quem escolheu a certa ganha os pontos, e o próprio aparelho do membro guarda o acerto em priv
+//   ("ac:<rodada>:<pergunta>": { v, e }); assim os pontos continuam depois de uma nova rodada.
+// - Resposta livre: o líder marca quem acertou em lider/<pid>/<etapa> ("m:<rodada>:<pergunta>": { ok, v }).
+// A resposta do membro fica em resp/<pid>/<etapa> ("a:<pergunta>": { o } ou { t }); vale a da rodada atual.
 import type { Conteudo, EtapaC, Pergunta, PontoC } from "./conteudo.ts";
 import { comPrefixo, valor, type Doc, type Entrada } from "./doc.ts";
 import { resultadoValido, type Resultado } from "./pontos.ts";
@@ -15,6 +23,8 @@ export interface Zeramentos {
 
 export const zeramentos = (cfg: Doc | undefined): Zeramentos => valor<Zeramentos>(cfg, "reset") ?? {};
 export const inicioRodada = (z: Zeramentos): number => z.respostas ?? 0;
+/** Identifica a rodada atual nas chaves de acertos e marcas. */
+export const chaveRodada = (z: Zeramentos): string => inicioRodada(z).toString(36);
 
 // ---------------------------------------------------------------------------
 // Perguntas da etapa, em ordem
@@ -37,18 +47,78 @@ export function passosDaEtapa(e: EtapaC): PassoEtapa[] {
 export interface Liberada {
   texto: string;
   t: number;
+  /** alternativa certa (perguntas de alternativas) */
+  c?: number;
 }
 
-export function respostasLiberadas(docs: Iterable<Doc>, z: Zeramentos): Map<string, Liberada> {
+export function respostasLiberadas(docs: Iterable<Doc | undefined>, z: Zeramentos): Map<string, Liberada> {
   const ini = inicioRodada(z);
   const out = new Map<string, Liberada>();
   for (const doc of docs) {
-    for (const i of comPrefixo<{ texto?: unknown }>(doc, "r:")) {
-      if (i.t < ini || typeof i.valor.texto !== "string" || !i.valor.texto.trim()) continue;
-      out.set(i.id, { texto: i.valor.texto, t: i.t });
+    for (const i of comPrefixo<{ texto?: unknown; c?: unknown }>(doc, "r:")) {
+      if (i.t < ini) continue;
+      const texto = typeof i.valor.texto === "string" ? i.valor.texto : "";
+      const c = typeof i.valor.c === "number" && Number.isInteger(i.valor.c) && i.valor.c >= 0 && i.valor.c < 6 ? i.valor.c : undefined;
+      if (!texto.trim() && c === undefined) continue;
+      out.set(i.id, c === undefined ? { texto, t: i.t } : { texto, t: i.t, c });
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Respostas dos membros (alternativas e resposta livre)
+
+export const MAX_RESPOSTA_MEMBRO = 600;
+
+export interface RespostaMembro {
+  /** alternativa escolhida */
+  o?: number;
+  /** texto da resposta livre */
+  t?: string;
+  quando: number;
+}
+
+/** Respostas do membro nesta rodada, por pergunta (documentos resp/<pid>/<etapa>). */
+export function respostasDaRodada(resp: Map<string, Doc> | undefined, z: Zeramentos): Map<string, RespostaMembro> {
+  const ini = inicioRodada(z);
+  const out = new Map<string, RespostaMembro>();
+  if (!resp) return out;
+  for (const doc of resp.values()) {
+    for (const i of comPrefixo<{ o?: unknown; t?: unknown }>(doc, "a:")) {
+      if (i.t < ini) continue;
+      const o = typeof i.valor.o === "number" && Number.isInteger(i.valor.o) && i.valor.o >= 0 && i.valor.o < 6 ? i.valor.o : undefined;
+      const t = typeof i.valor.t === "string" && i.valor.t.trim() ? i.valor.t.slice(0, MAX_RESPOSTA_MEMBRO) : undefined;
+      if (o === undefined && t === undefined) continue;
+      const atual = out.get(i.id);
+      if (!atual || i.t > atual.quando) out.set(i.id, { ...(o !== undefined ? { o } : {}), ...(t !== undefined ? { t } : {}), quando: i.t });
+    }
+  }
+  return out;
+}
+
+/** O que o líder marcou nas respostas livres do membro nesta rodada (true = acertou). */
+export function marcasDaRodada(lresp: Map<string, Doc> | undefined, z: Zeramentos): Map<string, boolean> {
+  const out = new Map<string, boolean>();
+  if (!lresp) return out;
+  const prefixo = `m:${chaveRodada(z)}:`;
+  for (const doc of lresp.values())
+    for (const i of comPrefixo<{ ok?: unknown }>(doc, prefixo)) if (typeof i.valor.ok === "boolean") out.set(i.id, i.valor.ok);
+  return out;
+}
+
+const pontosValidos = (v: unknown): number =>
+  typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1000, Math.round(v))) : 0;
+
+/** Pontos das perguntas (alternativas acertadas e respostas livres marcadas), desde o último zeramento de pontos. */
+export function pontosDasPerguntas(priv: Doc | undefined, lresp: Map<string, Doc> | undefined, z: Zeramentos): number {
+  const desde = z.xp ?? 0;
+  let n = 0;
+  for (const i of comPrefixo<{ v?: unknown }>(priv, "ac:")) if (i.t >= desde) n += pontosValidos(i.valor.v);
+  if (lresp)
+    for (const doc of lresp.values())
+      for (const i of comPrefixo<{ ok?: unknown; v?: unknown }>(doc, "m:")) if (i.t >= desde && i.valor.ok === true) n += pontosValidos(i.valor.v);
+  return n;
 }
 
 // ---------------------------------------------------------------------------
@@ -63,6 +133,10 @@ export interface PerfilPublico {
 export interface DocsDoMembro {
   perfil?: Doc;
   priv?: Doc;
+  /** respostas do membro, por etapa */
+  resp?: Map<string, Doc>;
+  /** marcas e respostas dos líderes para o membro, por etapa */
+  lresp?: Map<string, Doc>;
 }
 
 export interface RespostaFinal {
@@ -102,6 +176,12 @@ export interface VisaoMembro {
   finais: RespostaFinal[];
   /** resposta final da etapa atual nesta rodada (só o próprio jogador e os líderes veem) */
   finalDaRodada?: RespostaFinal;
+  /** respostas do membro nesta rodada (alternativas e resposta livre), por pergunta */
+  respostas: Map<string, RespostaMembro>;
+  /** o que o líder marcou nas respostas livres desta rodada (true = acertou) */
+  marcas: Map<string, boolean>;
+  /** pontos que vieram das perguntas (já somados em "pontos") */
+  acertos: number;
   pontos: number;
   ultimaAtividade: number;
 }
@@ -158,7 +238,8 @@ export function montarVisao(pid: string, d: DocsDoMembro, cfg: Doc | undefined, 
     const k = `${f.rodada}|${f.etapaId}`;
     if (!contadas.has(k)) contadas.set(k, f);
   }
-  const pontos = [...contadas.values()].reduce((n, f) => n + f.pontos, 0);
+  const acertos = pontosDasPerguntas(d.priv, d.lresp, z);
+  const pontos = [...contadas.values()].reduce((n, f) => n + f.pontos, 0) + acertos;
   const finais = todas.filter((f) => !z.xp || f.t >= z.xp);
   const finalDaRodada = etapa ? todas.find((f) => f.etapaId === etapa.id && f.t >= ini) : undefined;
 
@@ -195,7 +276,7 @@ export function montarVisao(pid: string, d: DocsDoMembro, cfg: Doc | undefined, 
   }
 
   let ultimaAtividade = perfil?.criadoEm ?? 0;
-  for (const doc of [d.perfil, d.priv]) {
+  for (const doc of [d.perfil, d.priv, ...(d.resp?.values() ?? [])]) {
     if (!doc) continue;
     for (const k of Object.keys(doc)) if (k !== "visto" && doc[k][0] > ultimaAtividade) ultimaAtividade = doc[k][0];
   }
@@ -210,6 +291,9 @@ export function montarVisao(pid: string, d: DocsDoMembro, cfg: Doc | undefined, 
     posicao,
     finais,
     finalDaRodada,
+    respostas: respostasDaRodada(d.resp, z),
+    marcas: marcasDaRodada(d.lresp, z),
+    acertos,
     pontos,
     ultimaAtividade,
   };

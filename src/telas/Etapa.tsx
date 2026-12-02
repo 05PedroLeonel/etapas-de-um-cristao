@@ -1,11 +1,24 @@
-// A etapa, pergunta por pergunta: o membro lê em voz alta e responde na conversa,
-// o líder envia a resposta e ela aparece aqui. No fim, a pergunta final dá os pontos.
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, MessageCircle } from "lucide-react";
+// A etapa, pergunta por pergunta. Reflexão: o membro lê em voz alta e responde na conversa.
+// Alternativas: escolhe no celular e o site corrige quando o líder envia a resposta. Resposta livre:
+// escreve no celular e o líder marca se acertou. No fim, a pergunta final também dá pontos.
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ListChecks,
+  MessageCircle,
+  PartyPopper,
+  PenLine,
+  Send,
+  XCircle,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as Acoes from "../lib/acoes";
-import type { EtapaC } from "../lib/conteudo";
+import { pontosDaPergunta, respondeNoCelular, type EtapaC, type Pergunta } from "../lib/conteudo";
 import { PERGUNTA_FINAL, pontosDo, RESULTADOS, ROTULOS, type Resultado } from "../lib/pontos";
-import { passosDaEtapa, type Liberada, type VisaoMembro } from "../lib/visao";
+import { MAX_RESPOSTA_MEMBRO, passosDaEtapa, type Liberada, type RespostaMembro, type VisaoMembro } from "../lib/visao";
 import { Contador, useAvisar, Versiculos } from "../ui/comum";
 import { useConfigPontos, useMotor } from "../ui/contexto";
 import { confete, tocar, vibrar } from "../ui/efeitos";
@@ -66,17 +79,38 @@ function CartaoPergunta({ visao, etapa, liberadas }: { visao: VisaoMembro; etapa
   const liberada = passo ? liberadas.get(passo.pergunta.id) : undefined;
   const parte = passo ? etapa.pontos.findIndex((x) => x.id === passo.ponto.id) : -1;
   const doPonto = passo ? passo.ponto.perguntas.findIndex((q) => q.id === passo.pergunta.id) : -1;
+  const minha = passo ? visao.respostas.get(passo.pergunta.id) : undefined;
+  const marca = passo ? visao.marcas.get(passo.pergunta.id) : undefined;
 
   // Avisa (som e vibração) quando a resposta do líder chega enquanto a pessoa está na pergunta.
   const antes = useRef<{ id?: string; tinha: boolean }>({ tinha: false });
   useEffect(() => {
     const id = passo?.pergunta.id;
     if (antes.current.id === id && !antes.current.tinha && liberada) {
-      tocar("ok");
-      vibrar(80);
+      const acertou = passo?.pergunta.tipo === "alternativas" && liberada.c !== undefined && minha?.o === liberada.c;
+      if (acertou) {
+        tocar("conquista");
+        vibrar([40, 60, 90]);
+        confete({ quantidade: 80 });
+      } else {
+        tocar("ok");
+        vibrar(80);
+      }
     }
     antes.current = { id, tinha: !!liberada };
-  }, [passo?.pergunta.id, liberada]);
+  }, [passo?.pergunta.id, passo?.pergunta.tipo, liberada, minha?.o]);
+
+  // Resposta livre: avisa quando o líder marca que acertou.
+  const marcaAntes = useRef<{ id?: string; ok?: boolean }>({});
+  useEffect(() => {
+    const id = passo?.pergunta.id;
+    if (marcaAntes.current.id === id && marcaAntes.current.ok !== true && marca === true) {
+      tocar("conquista");
+      vibrar([40, 60, 90]);
+      confete({ quantidade: 80 });
+    }
+    marcaAntes.current = { id, ok: marca };
+  }, [passo?.pergunta.id, marca]);
 
   if (!passo) return null;
   const ultima = p.indice === passos.length - 1;
@@ -120,23 +154,30 @@ function CartaoPergunta({ visao, etapa, liberadas }: { visao: VisaoMembro; etapa
           </details>
         )}
         <h2 className="pergunta-texto">{passo.pergunta.texto}</h2>
-        <p className="pergunta-dica">
-          <MessageCircle size={16} /> Leia em voz alta e responda na conversa.
-        </p>
+        <DicaPergunta pergunta={passo.pergunta} />
+        {passo.pergunta.tipo === "alternativas" && <Alternativas pergunta={passo.pergunta} minha={minha} liberada={liberada} />}
+        {passo.pergunta.tipo === "livre" && (
+          <RespostaLivre key={passo.pergunta.id} pergunta={passo.pergunta} minha={minha} liberada={liberada} />
+        )}
+        {respondeNoCelular(passo.pergunta) && (
+          <ResultadoPergunta pergunta={passo.pergunta} minha={minha} liberada={liberada} marca={marca} />
+        )}
       </article>
 
-      <section className={`resposta-lider ${liberada ? "chegou" : "esperando"}`} aria-live="polite">
-        {liberada ? (
-          <>
-            <small>RESPOSTA DO LÍDER</small>
-            <p>{liberada.texto}</p>
-          </>
-        ) : (
-          <p className="esperando-texto">
-            <span className="pulso" aria-hidden="true" /> Aguardando o líder enviar a resposta…
-          </p>
-        )}
-      </section>
+      {(!liberada || liberada.texto.trim()) && (
+        <section className={`resposta-lider ${liberada ? "chegou" : "esperando"}`} aria-live="polite">
+          {liberada ? (
+            <>
+              <small>RESPOSTA DO LÍDER</small>
+              <p>{liberada.texto}</p>
+            </>
+          ) : (
+            <p className="esperando-texto">
+              <span className="pulso" aria-hidden="true" /> Aguardando o líder enviar a resposta…
+            </p>
+          )}
+        </section>
+      )}
 
       <nav className="navegacao-pergunta">
         <button className="botao fantasma" disabled={p.indice === 0} onClick={() => ir(p.indice - 1)}>
@@ -148,6 +189,155 @@ function CartaoPergunta({ visao, etapa, liberadas }: { visao: VisaoMembro; etapa
       </nav>
     </>
   );
+}
+
+const LETRAS = ["A", "B", "C", "D", "E", "F"];
+
+function DicaPergunta({ pergunta }: { pergunta: Pergunta }) {
+  const pts = pontosDaPergunta(pergunta);
+  const [icone, texto] =
+    pergunta.tipo === "alternativas"
+      ? [<ListChecks size={16} />, "Escolha uma alternativa. O site corrige quando o líder enviar a resposta."]
+      : pergunta.tipo === "livre"
+        ? [<PenLine size={16} />, "Escreva a sua resposta. O líder marca quem acertou."]
+        : [<MessageCircle size={16} />, "Leia em voz alta e responda na conversa."];
+  return (
+    <p className="pergunta-dica">
+      {icone}
+      <span className="pergunta-dica-texto">{texto}</span>
+      {pts > 0 && <span className="selo-pontos">+{pts} pts</span>}
+    </p>
+  );
+}
+
+function Alternativas({ pergunta, minha, liberada }: { pergunta: Pergunta; minha?: RespostaMembro; liberada?: Liberada }) {
+  const m = useMotor();
+  const avisar = useAvisar();
+  const revelada = !!liberada;
+  return (
+    <div className="alternativas" role="radiogroup" aria-label="Alternativas">
+      {(pergunta.opcoes ?? []).map((o, i) => {
+        const escolhida = minha?.o === i;
+        const certa = liberada?.c === i;
+        const classe = revelada ? (certa ? "certa" : escolhida ? "errada" : "apagada") : escolhida ? "escolhida" : "";
+        return (
+          <button
+            key={i}
+            role="radio"
+            aria-checked={escolhida}
+            className={`alternativa ${classe}`}
+            disabled={revelada}
+            onClick={() => {
+              if (Acoes.responderPergunta(m, pergunta.id, { o: i })) {
+                tocar("toque");
+                vibrar(15);
+              } else avisar({ texto: "O líder já enviou a resposta desta pergunta.", tipo: "info" });
+            }}
+          >
+            <span className="alternativa-letra">{LETRAS[i]}</span>
+            <span className="alternativa-texto">{o}</span>
+            {revelada && certa && <CheckCircle2 size={20} />}
+            {revelada && escolhida && !certa && <XCircle size={20} />}
+          </button>
+        );
+      })}
+      {!revelada && (
+        <p className="dica centro">
+          {minha?.o !== undefined ? (
+            <>
+              <Check size={14} className="icone-texto" /> Resposta guardada. Dá para trocar até o líder enviar a resposta.
+            </>
+          ) : (
+            "Toque na alternativa que você acha certa."
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RespostaLivre({ pergunta, minha, liberada }: { pergunta: Pergunta; minha?: RespostaMembro; liberada?: Liberada }) {
+  const m = useMotor();
+  const avisar = useAvisar();
+  const [texto, setTexto] = useState(minha?.t ?? "");
+  const [editou, setEditou] = useState(false);
+  // A resposta guardada pode chegar depois (aparelho abrindo): mostra ela se a pessoa ainda não digitou.
+  useEffect(() => {
+    if (!editou && minha?.t) setTexto(minha.t);
+  }, [minha?.t, editou]);
+  const revelada = !!liberada;
+  const limpo = texto.trim();
+  return (
+    <form
+      className="resposta-livre"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!limpo) return;
+        if (Acoes.responderPergunta(m, pergunta.id, { t: limpo })) {
+          setEditou(false);
+          tocar("ok");
+          avisar({ texto: "Resposta enviada.", tipo: "ok" });
+        } else avisar({ texto: "O líder já enviou a resposta desta pergunta.", tipo: "info" });
+      }}
+    >
+      <textarea
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          setEditou(true);
+        }}
+        maxLength={MAX_RESPOSTA_MEMBRO}
+        rows={3}
+        placeholder="Escreva a sua resposta"
+        disabled={revelada}
+        aria-label="Sua resposta"
+      />
+      {!revelada && (!minha?.t || limpo !== minha.t) && (
+        <button className="botao primario" disabled={!limpo}>
+          <Send size={16} /> {minha?.t ? "Atualizar resposta" : "Enviar resposta"}
+        </button>
+      )}
+      {revelada && !minha?.t && <p className="dica">Você não respondeu esta.</p>}
+    </form>
+  );
+}
+
+function ResultadoPergunta({
+  pergunta,
+  minha,
+  liberada,
+  marca,
+}: {
+  pergunta: Pergunta;
+  minha?: RespostaMembro;
+  liberada?: Liberada;
+  marca?: boolean;
+}) {
+  const pts = pontosDaPergunta(pergunta);
+  const acertou = (
+    <div className="resultado-pergunta acertou surgir">
+      <PartyPopper size={22} /> <strong>{pts > 0 ? `Acertou! +${pts} pontos` : "Acertou!"}</strong>
+    </div>
+  );
+  if (pergunta.tipo === "alternativas") {
+    if (!liberada || liberada.c === undefined) return null;
+    if (minha?.o === liberada.c) return acertou;
+    return (
+      <div className="resultado-pergunta errou surgir">
+        {minha?.o !== undefined ? "Não foi dessa vez. Bora para a próxima!" : "Você não respondeu esta."}
+      </div>
+    );
+  }
+  if (marca === true) return acertou;
+  if (marca === false) return <div className="resultado-pergunta errou surgir">Não valeu ponto desta vez.</div>;
+  if (minha?.t)
+    return (
+      <p className="dica centro">
+        <Check size={14} className="icone-texto" /> Resposta enviada. O líder vai marcar se acertou
+        {liberada ? "." : " (dá para mudar até ele enviar a resposta)."}
+      </p>
+    );
+  return null;
 }
 
 function PerguntaFinal({ visao, etapa }: { visao: VisaoMembro; etapa: EtapaC }) {

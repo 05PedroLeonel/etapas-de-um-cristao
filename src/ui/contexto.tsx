@@ -1,6 +1,7 @@
 // Liga o Motor ao React.
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
-import { montarConteudo, type Conteudo } from "../lib/conteudo";
+import { montarConteudo, type Conteudo, type Pergunta } from "../lib/conteudo";
+import { certaBase } from "../lib/gabarito";
 import { valor } from "../lib/doc";
 import type { Motor } from "../lib/motor";
 import { configPontos, type ConfigPontos } from "../lib/pontos";
@@ -107,4 +108,19 @@ export function useGabarito(): Map<string, string> {
   const v = useVersaoDocs();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => m.gabarito(), [v]);
+}
+
+/** Alternativas certas marcadas pelos líderes no editor (só no aparelho de líder). */
+export function useCertas(): Map<string, number> {
+  const m = useMotor();
+  const v = useVersaoDocs();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => m.certas(), [v]);
+}
+
+/** Alternativa certa de uma pergunta: a que o líder marcou ou a do conteúdo inicial. */
+export function certaDe(q: Pergunta, certas: Map<string, number>): number | undefined {
+  if (q.tipo !== "alternativas") return undefined;
+  const c = certas.get(q.id) ?? certaBase(q.id, q.opcoes);
+  return c !== undefined && c < (q.opcoes?.length ?? 0) ? c : undefined;
 }

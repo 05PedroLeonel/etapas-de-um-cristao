@@ -14,11 +14,11 @@ import {
   pidDe,
   tokenDoEndereco,
 } from "../src/lib/celula.ts";
-import { montarConteudo } from "../src/lib/conteudo.ts";
+import { conteudoInicial, diferencasDoInicial, montarConteudo, perguntasBase, PONTOS_PERGUNTA } from "../src/lib/conteudo.ts";
 import * as C from "../src/lib/crypto.ts";
 import { agora, atrasado, mesclar, type Doc } from "../src/lib/doc.ts";
 import { abrirEnvelope, verificarEnvelope } from "../src/lib/envelope.ts";
-import { sugestaoDeResposta } from "../src/lib/gabarito.ts";
+import { certaBase, sugestaoDeResposta } from "../src/lib/gabarito.ts";
 import { configuracaoDe, senhaDeLider } from "../src/lib/lideres.ts";
 import type { Motor } from "../src/lib/motor.ts";
 import { PONTOS_PADRAO } from "../src/lib/pontos.ts";
@@ -89,13 +89,12 @@ test("gênese com várias senhas: cada uma abre, errada não; envelopes conferem
   assert.ok(cont);
   const conteudo = montarConteudo(cont);
   assert.equal(conteudo.etapas.length, 6);
-  assert.equal(conteudo.etapas[3].pontos.find((p) => p.palavra === "EXCELÊNCIA")?.extra?.cards.length, 8);
+  assert.equal(conteudo.etapas[3].pontos.find((p) => p.palavra === "EXCELÊNCIA")?.extra?.cards.length, 9);
   assert.equal(conteudo.etapas[5].pontos.length, 3);
-  assert.ok(conteudo.etapas.every((e) => e.pontos.every((p) => p.perguntas.length === 2)));
-  assert.ok(
-    [...conteudo.pergunta.keys()].every((id) => !!sugestaoDeResposta(id)),
-    "toda pergunta inicial tem resposta sugerida para o líder",
-  );
+  assert.equal(conteudo.etapas.reduce((n, e) => n + e.pontos.length, 0), 25);
+  assert.equal(conteudo.pergunta.size, 77);
+  const semResposta = [...conteudo.pergunta.keys()].filter((id) => !sugestaoDeResposta(id));
+  assert.deepEqual(semResposta, ["p-celula-saudavel-2"], "só a das 5 submetas (visão da igreja) fica para o líder responder");
   assert.ok(JSON.stringify(g.envelopes.cfg).length < 90_000);
   assert.ok(JSON.stringify(g.envelopes.cont).length < 90_000);
 });
@@ -123,6 +122,8 @@ test("tópicos e referências bíblicas", () => {
   assert.equal(referenciaCompleta("Êx 18:13-23"), "Êxodo 18:13-23");
 });
 
+const A_CONTEUDO = () => conteudoInicial();
+
 /** Motor de mentira: só o necessário para as ações rodarem sem rede (aceita escrita de qualquer um). */
 async function motorFalso() {
   const g = await criarGenese("Teste", "x".repeat(12));
@@ -147,13 +148,26 @@ async function motorFalso() {
   };
   m.escrever(t.perfil(pid), { p: { nome: "Ana", cor: "#00E067", sigPub: sig.pub, dhPub: sig.pub, criadoEm: Date.now() } });
   const conteudo = () => montarConteudo(docs.get(t.cont));
-  const visao = () => montarVisao(pid, { perfil: docs.get(t.perfil(pid)), priv: docs.get(t.priv(pid)) }, docs.get(t.cfg), conteudo());
+  const mapa = (prefixo: string) =>
+    new Map([...docs.entries()].filter(([k]) => k.startsWith(prefixo)).map(([k, d]) => [k.slice(prefixo.length), d]));
+  const visao = () =>
+    montarVisao(
+      pid,
+      {
+        perfil: docs.get(t.perfil(pid)),
+        priv: docs.get(t.priv(pid)),
+        resp: mapa(`${t.base}/resp/${pid}/`),
+        lresp: mapa(`${t.base}/lider/${pid}/`),
+      },
+      docs.get(t.cfg),
+      conteudo(),
+    );
   const liberadas = () =>
     respostasLiberadas(
       [...docs.entries()].filter(([k]) => k.startsWith(`${t.base}/lib/`)).map(([, d]) => d),
       zeramentos(docs.get(t.cfg)),
     );
-  return { m: m as unknown as Motor, visao, liberadas, conteudo: conteudo() };
+  return { m: m as unknown as Motor, visao, liberadas, conteudo: conteudo(), docs, t, pid };
 }
 
 test("rodada: escolher etapa, esperar a resposta do líder, pergunta final e pontos", async () => {
@@ -163,7 +177,7 @@ test("rodada: escolher etapa, esperar a resposta do líder, pergunta final e pon
 
   const e1 = conteudo.etapas[0];
   const passos = passosDaEtapa(e1);
-  assert.equal(passos.length, 8);
+  assert.equal(passos.length, 13);
   A.escolherEtapa(m, e1.id);
   let v = visao();
   assert.equal(v.etapaId, e1.id);
@@ -266,4 +280,146 @@ test("só senha de líder libera o criar sala; configuração de outra célula n
   const chave = Object.keys(env).find((k) => typeof env[k] === "string" && env[k].length > 40) ?? "";
   env[chave] = env[chave].slice(0, -4) + (env[chave].endsWith("AAAA") ? "BBBB" : "AAAA");
   assert.equal(await configuracaoDe(g.celula, [env]), null);
+});
+
+test("conteúdo inicial: ids antigos continuam nas mesmas perguntas e alternativas têm a certa", () => {
+  const base = perguntasBase();
+  const c = montarConteudo(Object.fromEntries(Object.entries(A_CONTEUDO()).map(([k, v]) => [k, [1, "t", v]])));
+  // Os números das perguntas que já existiam não mudam (salas antigas continuam batendo).
+  assert.equal(c.pergunta.get("p-evangelho-2")?.texto, "Qual é o salário do pecado? E o presente que Deus nos dá?");
+  assert.equal(c.pergunta.get("p-restauracao-2")?.texto, "O que tem te cansado hoje?");
+  assert.equal(c.pergunta.get("p-delegacao-1")?.texto, "Por que um líder não deve fazer tudo sozinho?");
+  assert.equal(c.pergunta.get("p-restauracao-1"), undefined, "a do Elias saiu");
+  assert.ok(sugestaoDeResposta("p-restauracao-1")?.includes("Elias"), "salas antigas ainda veem a resposta preparada");
+  assert.ok(sugestaoDeResposta("p-delegacao-2")?.includes("Êx 18:21"));
+  // Ordem segue a sala: no Evangelho, "O que é o pecado?" vem em segundo.
+  assert.deepEqual(
+    c.ponto.get("p-evangelho")?.perguntas.map((q) => q.id),
+    ["p-evangelho-1", "p-evangelho-3", "p-evangelho-2", "p-evangelho-4"],
+  );
+  const tipos = { reflexao: 0, alternativas: 0, livre: 0 };
+  for (const q of c.pergunta.values()) {
+    tipos[q.tipo ?? "reflexao"]++;
+    const b = base.get(q.id);
+    assert.ok(b, q.id);
+    if (q.tipo === "alternativas") {
+      assert.ok(q.opcoes && q.opcoes.length >= 2 && q.opcoes.length <= 6, q.id);
+      assert.equal(q.pontos, PONTOS_PERGUNTA);
+      const certa = certaBase(q.id, q.opcoes);
+      assert.ok(certa !== undefined && certa >= 0 && certa < q.opcoes.length, q.id);
+      assert.equal(certaBase(q.id, [...q.opcoes].reverse()), q.opcoes.length > 1 ? undefined : certa, "alternativas mudadas: vale a do líder");
+    } else assert.equal(q.opcoes, undefined);
+  }
+  assert.deepEqual(tipos, { reflexao: 23, alternativas: 28, livre: 26 });
+  const certas = [...c.pergunta.values()].filter((q) => q.tipo === "alternativas").map((q) => certaBase(q.id, q.opcoes));
+  assert.ok(new Set(certas).size >= 3, "a certa não fica sempre na mesma letra");
+});
+
+test("perguntas: tipos estranhos viram reflexão e alternativas precisam de 2 opções", () => {
+  const doc: Doc = {
+    "etapa:e1": [1, "t", { id: "e1", nome: "E", objetivo: "", icone: "bussola", cor: "#fff", ordem: 10 }],
+    "ponto:p1": [1, "t", { id: "p1", etapaId: "e1", palavra: "P", descricao: "", versiculos: [], icone: "star", ordem: 10 }],
+    "perg:q1": [1, "t", { id: "q1", pontoId: "p1", texto: "a", ordem: 10 }],
+    "perg:q2": [1, "t", { id: "q2", pontoId: "p1", texto: "b", ordem: 20, tipo: "alternativas", opcoes: ["só uma"], pontos: 5 }],
+    "perg:q3": [1, "t", { id: "q3", pontoId: "p1", texto: "c", ordem: 30, tipo: "alternativas", opcoes: ["x", 3, "y"], pontos: 9999 }],
+    "perg:q4": [1, "t", { id: "q4", pontoId: "p1", texto: "d", ordem: 40, tipo: "livre", pontos: "10" }],
+    "perg:q5": [1, "t", { id: "q5", pontoId: "p1", texto: "e", ordem: 50, tipo: "quiz" }],
+  };
+  const c = montarConteudo(doc);
+  assert.equal(c.pergunta.get("q1")?.tipo, undefined);
+  assert.equal(c.pergunta.get("q2")?.tipo, undefined, "uma alternativa só vira reflexão");
+  assert.deepEqual(c.pergunta.get("q3")?.opcoes, ["x", "y"]);
+  assert.equal(c.pergunta.get("q3")?.pontos, 1000);
+  assert.equal(c.pergunta.get("q4")?.tipo, "livre");
+  assert.equal(c.pergunta.get("q4")?.pontos, 0);
+  assert.equal(c.pergunta.get("q5")?.tipo, undefined);
+});
+
+test("alternativas: escolhe, o líder envia a certa, o acerto vale pontos e fica depois da nova rodada", async () => {
+  const { m, visao, liberadas, conteudo } = await motorFalso();
+  const e1 = conteudo.etapas[0];
+  A.escolherEtapa(m, e1.id);
+  const q = conteudo.pergunta.get("p-jesus-2")!;
+  const certa = certaBase(q.id, q.opcoes)!;
+  const errada = (certa + 1) % q.opcoes!.length;
+
+  assert.equal(A.responderPergunta(m, "p-jesus-1", { o: 0 }), false, "pergunta de resposta livre não aceita alternativa");
+  assert.equal(A.responderPergunta(m, q.id, { o: 9 }), false, "alternativa que não existe");
+  assert.ok(A.responderPergunta(m, q.id, { o: errada }));
+  assert.ok(A.responderPergunta(m, q.id, { o: certa }), "dá para trocar antes da resposta");
+  assert.equal(visao().respostas.get(q.id)?.o, certa);
+  A.registrarAcertos(m);
+  assert.equal(visao().pontos, 0, "sem a resposta do líder ainda não vale");
+
+  A.enviarResposta(m, q.id, "", certa);
+  assert.equal(liberadas().get(q.id)?.c, certa, "dá para enviar só a alternativa certa");
+  assert.equal(A.responderPergunta(m, q.id, { o: errada }), false, "depois da resposta não muda mais");
+  A.registrarAcertos(m);
+  assert.equal(visao().pontos, PONTOS_PERGUNTA);
+  assert.equal(visao().acertos, PONTOS_PERGUNTA);
+  A.registrarAcertos(m);
+  assert.equal(visao().pontos, PONTOS_PERGUNTA, "não conta duas vezes");
+
+  // O líder errou e recolheu: os pontos saem.
+  A.enviarResposta(m, q.id, "");
+  A.registrarAcertos(m);
+  assert.equal(visao().pontos, 0);
+  A.enviarResposta(m, q.id, "Ele morreu pelos nossos pecados.", certa);
+  A.registrarAcertos(m);
+  assert.equal(visao().pontos, PONTOS_PERGUNTA);
+
+  // Nova rodada: resposta e revelação somem, pontos ficam; pode acertar de novo.
+  A.novaRodada(m);
+  A.registrarAcertos(m);
+  assert.equal(visao().respostas.size, 0);
+  assert.equal(liberadas().size, 0);
+  assert.equal(visao().pontos, PONTOS_PERGUNTA);
+  assert.ok(A.responderPergunta(m, q.id, { o: errada }));
+  A.enviarResposta(m, q.id, "", certa);
+  A.registrarAcertos(m);
+  assert.equal(visao().pontos, PONTOS_PERGUNTA, "errou nesta rodada");
+
+  A.zerar(m, ["xp"]);
+  assert.equal(visao().pontos, 0);
+});
+
+test("resposta livre: escreve, o líder marca quem acertou e pode desmarcar", async () => {
+  const { m, visao, conteudo, pid } = await motorFalso();
+  A.escolherEtapa(m, conteudo.etapas[0].id);
+  const q = conteudo.pergunta.get("p-evangelho-3")!;
+  assert.equal(q.tipo, "livre");
+  assert.equal(A.responderPergunta(m, q.id, { t: "   " }), false);
+  assert.ok(A.responderPergunta(m, q.id, { t: "  Errar o alvo: desobedecer a Deus.  " }));
+  assert.equal(visao().respostas.get(q.id)?.t, "Errar o alvo: desobedecer a Deus.");
+  A.marcarAcerto(m, pid, q.id, true);
+  assert.equal(visao().marcas.get(q.id), true);
+  assert.equal(visao().pontos, PONTOS_PERGUNTA);
+  A.marcarAcerto(m, pid, q.id, false);
+  assert.equal(visao().pontos, 0);
+  A.marcarAcerto(m, pid, q.id, true);
+  A.novaRodada(m);
+  assert.equal(visao().marcas.size, 0, "marcas valem por rodada");
+  assert.equal(visao().pontos, PONTOS_PERGUNTA, "mas os pontos ficam");
+});
+
+test("atualizar sala antiga para o conteúdo do projeto", async () => {
+  const { m, docs, t } = await motorFalso();
+  // Sala antiga: só perguntas de reflexão, uma pergunta criada pelo líder e uma parte que saiu.
+  const antiga: Doc = {};
+  for (const [k, e] of Object.entries(docs.get(t.cont)!)) {
+    const v = e[2] as Record<string, unknown>;
+    antiga[k] = k.startsWith("perg:") ? [e[0], e[1], { id: v.id, pontoId: v.pontoId, texto: v.texto, ordem: v.ordem }] : e;
+  }
+  antiga["perg:p-jesus-xyz"] = [1, "t", { id: "p-jesus-xyz", pontoId: "p-jesus", texto: "Minha pergunta", ordem: 99 }];
+  delete antiga["ponto:p-celula-saudavel"];
+  docs.set(t.cont, antiga);
+  assert.ok(diferencasDoInicial(docs.get(t.cont)) > 0);
+  A.usarConteudoInicial(m);
+  assert.equal(diferencasDoInicial(docs.get(t.cont)), 0);
+  const c = montarConteudo(docs.get(t.cont));
+  assert.equal(c.pergunta.get("p-jesus-xyz"), undefined, "o que não está no projeto sai");
+  assert.ok(c.ponto.get("p-celula-saudavel"));
+  const q = c.pergunta.get("p-jesus-2")!;
+  const gab = docs.get(t.gab("e1"));
+  assert.equal(gab?.["c:p-jesus-2"]?.[2], certaBase(q.id, q.opcoes), "a certa vai para o gabarito da sala");
 });
