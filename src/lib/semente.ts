@@ -833,7 +833,7 @@ export const SEMENTE: EtapaSemente[] = [
             texto: "Quais são as 5 submetas?",
             tipo: "livre",
             resposta:
-              "",
+              "São os cinco cards desta parte: 1) discipulado: viver vida na vida, caminhar junto; 2) comunhão: viver junto também fora da célula, dos cultos e dos encontros; 3) sonhar com a multiplicação, confiando nos planos de Deus; 4) pregar o amor de Cristo: ensinar a passar adiante o amor que nos resgatou; 5) orar constantemente, buscando a presença do Senhor acima de tudo. Quando essas cinco acontecem, a célula funciona mesmo quando o líder não pode estar.",
           },
           {
             n: 3,

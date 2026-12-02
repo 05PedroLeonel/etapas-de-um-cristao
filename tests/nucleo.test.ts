@@ -93,8 +93,10 @@ test("gênese com várias senhas: cada uma abre, errada não; envelopes conferem
   assert.equal(conteudo.etapas[5].pontos.length, 3);
   assert.equal(conteudo.etapas.reduce((n, e) => n + e.pontos.length, 0), 25);
   assert.equal(conteudo.pergunta.size, 77);
-  const semResposta = [...conteudo.pergunta.keys()].filter((id) => !sugestaoDeResposta(id));
-  assert.deepEqual(semResposta, ["p-celula-saudavel-2"], "só a das 5 submetas (visão da igreja) fica para o líder responder");
+  assert.ok(
+    [...conteudo.pergunta.keys()].every((id) => !!sugestaoDeResposta(id)),
+    "toda pergunta inicial tem resposta pronta para o líder",
+  );
   assert.ok(JSON.stringify(g.envelopes.cfg).length < 90_000);
   assert.ok(JSON.stringify(g.envelopes.cont).length < 90_000);
 });
