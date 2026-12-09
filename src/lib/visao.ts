@@ -66,6 +66,25 @@ export function respostasLiberadas(docs: Iterable<Doc | undefined>, z: Zeramento
   return out;
 }
 
+/**
+ * "Passar todos": o líder manda quem está numa pergunta ir para a próxima (lib/<etapa>, "p:<pergunta>").
+ * Devolve, por pergunta, quando o líder apertou pela última vez nesta rodada.
+ */
+export function passagens(docs: Iterable<Doc | undefined>, z: Zeramentos): Map<string, number> {
+  const ini = inicioRodada(z);
+  const out = new Map<string, number>();
+  for (const doc of docs) for (const i of comPrefixo<unknown>(doc, "p:")) if (i.t >= ini && i.valor) out.set(i.id, i.t);
+  return out;
+}
+
+/** Segundos que o celular espera, depois que a resposta chega, para passar sozinho (0 = não passa). */
+export const OPCOES_AVANCO = [0, 10, 20, 30, 60] as const;
+export const AVANCO_PADRAO = 20;
+export function tempoAvanco(cfg: Doc | undefined): number {
+  const v = valor<unknown>(cfg, "avanco");
+  return typeof v === "number" && (OPCOES_AVANCO as readonly number[]).includes(v) ? v : AVANCO_PADRAO;
+}
+
 // ---------------------------------------------------------------------------
 // Respostas dos membros (alternativas e resposta livre)
 

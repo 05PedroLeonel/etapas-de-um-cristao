@@ -33,6 +33,8 @@ export function Painel() {
   const salva = A.ler<Aba>("abaLider");
   const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.id === salva) ? (salva as Aba) : "aovivo");
   const [membro, setMembro] = useState<string | null>(null);
+  // Tocar de novo em "Ao vivo" volta para a lista das etapas.
+  const [reinicioAoVivo, setReinicioAoVivo] = useState(0);
   const [sair, setSair] = useState(false);
   const online = membros.filter((x) => m.estaOnline(x.pid)).length;
 
@@ -59,13 +61,17 @@ export function Painel() {
 
   const trocarAba = (a: Aba) => {
     tocar("toque");
+    if (a === "aovivo" && aba === "aovivo") {
+      A.apagar("etapaAoVivo");
+      setReinicioAoVivo((n) => n + 1);
+    }
     A.gravar("abaLider", a);
     setAba(a);
     window.scrollTo({ top: 0 });
   };
 
   let corpo: ReactNode;
-  if (aba === "aovivo") corpo = <AoVivo abrirMembro={setMembro} />;
+  if (aba === "aovivo") corpo = <AoVivo key={reinicioAoVivo} abrirMembro={setMembro} />;
   else if (aba === "respostas") corpo = <Respostas />;
   else if (aba === "membros") corpo = <Membros abrirMembro={setMembro} />;
   else if (aba === "conteudo") corpo = <EditorConteudo />;

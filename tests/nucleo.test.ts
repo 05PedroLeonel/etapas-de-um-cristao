@@ -33,7 +33,16 @@ import {
   senhaSalaValida,
 } from "../src/lib/sala.ts";
 import { classificar, topicos } from "../src/lib/topicos.ts";
-import { montarVisao, passosDaEtapa, respostasLiberadas, statusDe, zeramentos } from "../src/lib/visao.ts";
+import {
+  AVANCO_PADRAO,
+  montarVisao,
+  passagens,
+  passosDaEtapa,
+  respostasLiberadas,
+  statusDe,
+  tempoAvanco,
+  zeramentos,
+} from "../src/lib/visao.ts";
 
 test("documentos convergem em qualquer ordem", () => {
   const a: Doc = { x: [1, "a", 1], y: [5, "a", "velho"] };
@@ -169,7 +178,12 @@ async function motorFalso() {
       [...docs.entries()].filter(([k]) => k.startsWith(`${t.base}/lib/`)).map(([, d]) => d),
       zeramentos(docs.get(t.cfg)),
     );
-  return { m: m as unknown as Motor, visao, liberadas, conteudo: conteudo(), docs, t, pid };
+  const passou = () =>
+    passagens(
+      [...docs.entries()].filter(([k]) => k.startsWith(`${t.base}/lib/`)).map(([, d]) => d),
+      zeramentos(docs.get(t.cfg)),
+    );
+  return { m: m as unknown as Motor, visao, liberadas, passou, conteudo: conteudo(), docs, t, pid };
 }
 
 test("rodada: escolher etapa, esperar a resposta do líder, pergunta final e pontos", async () => {
@@ -424,4 +438,46 @@ test("atualizar sala antiga para o conteúdo do projeto", async () => {
   const q = c.pergunta.get("p-jesus-2")!;
   const gab = docs.get(t.gab("e1"));
   assert.equal(gab?.["c:p-jesus-2"]?.[2], certaBase(q.id, q.opcoes), "a certa vai para o gabarito da sala");
+});
+
+test("líder: passar todos, recolher todas as respostas da etapa e tempo para passar sozinho", async () => {
+  const { m, visao, liberadas, passou, conteudo, docs, t } = await motorFalso();
+  const e1 = conteudo.etapas[0];
+  const passos = passosDaEtapa(e1);
+  A.escolherEtapa(m, e1.id);
+  A.irPara(m, e1.id, passos[2].pergunta.id);
+  const chegou = visao().posicao!.t;
+
+  // Passar todos: a marca é mais nova que a chegada de quem já estava na pergunta.
+  A.passarTodos(m, passos[2].pergunta.id);
+  const marca = passou().get(passos[2].pergunta.id)!;
+  assert.ok(marca > chegou, "quem já estava na pergunta passa");
+  A.irPara(m, e1.id, passos[3].pergunta.id);
+  A.irPara(m, e1.id, passos[2].pergunta.id);
+  assert.ok(visao().posicao!.t > marca, "quem volta depois do aperto não é empurrado de novo");
+
+  // Recolher todas: só as perguntas pedidas somem; nada mais muda.
+  A.enviarResposta(m, passos[0].pergunta.id, "um");
+  A.enviarResposta(m, passos[1].pergunta.id, "dois");
+  A.enviarResposta(m, passos[2].pergunta.id, "três");
+  assert.equal(liberadas().size, 3);
+  A.recolherRespostas(m, [passos[0].pergunta.id, passos[1].pergunta.id]);
+  assert.deepEqual([...liberadas().keys()], [passos[2].pergunta.id]);
+  assert.equal(visao().posicao?.perguntaId, passos[2].pergunta.id, "ninguém sai do lugar");
+  assert.equal(statusDe(visao(), liberadas()), "liberada");
+  A.recolherRespostas(m, [passos[2].pergunta.id]);
+  assert.equal(statusDe(visao(), liberadas()), "esperando");
+
+  // Nova rodada apaga as marcas de "passar todos".
+  A.novaRodada(m);
+  assert.equal(passou().size, 0);
+
+  // Tempo para passar sozinho: padrão, valores aceitos e 0 = desligado.
+  assert.equal(tempoAvanco(docs.get(t.cfg)), AVANCO_PADRAO);
+  A.salvarAvanco(m, 30);
+  assert.equal(tempoAvanco(docs.get(t.cfg)), 30);
+  A.salvarAvanco(m, 0);
+  assert.equal(tempoAvanco(docs.get(t.cfg)), 0);
+  A.salvarAvanco(m, 17);
+  assert.equal(tempoAvanco(docs.get(t.cfg)), 0, "valor fora da lista é ignorado");
 });

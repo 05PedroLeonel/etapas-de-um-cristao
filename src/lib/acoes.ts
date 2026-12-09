@@ -17,6 +17,7 @@ import {
   chaveRodada,
   inicioRodada,
   MAX_RESPOSTA_MEMBRO,
+  OPCOES_AVANCO,
   passosDaEtapa,
   respostasDaRodada,
   respostasLiberadas,
@@ -165,6 +166,32 @@ export function enviarResposta(m: Motor, perguntaId: string, texto: string, cert
   m.escrever(m.t.lib(etapa.id), {
     [`r:${perguntaId}`]: limpo || c !== undefined ? { texto: limpo, ...(c !== undefined ? { c } : {}) } : null,
   });
+}
+
+/** Recolhe de uma vez as respostas enviadas destas perguntas (somem dos celulares; ninguém sai do lugar). */
+export function recolherRespostas(m: Motor, perguntaIds: string[]): void {
+  const porEtapa = new Map<string, Record<string, null>>();
+  for (const id of perguntaIds) {
+    const etapa = etapaDaPergunta(m, id);
+    if (!etapa) continue;
+    const r = porEtapa.get(etapa.id) ?? {};
+    r[`r:${id}`] = null;
+    porEtapa.set(etapa.id, r);
+  }
+  for (const [etapaId, r] of porEtapa) m.escrever(m.t.lib(etapaId), r);
+}
+
+/** "Passar todos": quem está nesta pergunta vai para a próxima (cada celular obedece na hora). */
+export function passarTodos(m: Motor, perguntaId: string): void {
+  const etapa = etapaDaPergunta(m, perguntaId);
+  if (!etapa) throw new Error("Pergunta não encontrada");
+  m.escrever(m.t.lib(etapa.id), { [`p:${perguntaId}`]: { n: idAleatorio() } });
+}
+
+/** Quantos segundos o celular espera, depois que a resposta chega, para passar sozinho (0 = não passa). */
+export function salvarAvanco(m: Motor, segundos: number): void {
+  if (!(OPCOES_AVANCO as readonly number[]).includes(segundos)) return;
+  m.escrever(m.t.cfg, { avanco: segundos });
 }
 
 /** Guarda a alternativa certa de uma pergunta (só líderes veem). null = apagar. */

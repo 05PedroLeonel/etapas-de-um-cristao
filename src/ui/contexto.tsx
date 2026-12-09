@@ -6,7 +6,16 @@ import { valor } from "../lib/doc";
 import type { Motor } from "../lib/motor";
 import { configPontos, type ConfigPontos } from "../lib/pontos";
 import { detalheDaSala, type SalaCfg } from "../lib/sala";
-import { montarVisao, respostasLiberadas, zeramentos, type Liberada, type VisaoMembro, type Zeramentos } from "../lib/visao";
+import {
+  montarVisao,
+  passagens,
+  respostasLiberadas,
+  tempoAvanco,
+  zeramentos,
+  type Liberada,
+  type VisaoMembro,
+  type Zeramentos,
+} from "../lib/visao";
 
 const CtxMotor = createContext<Motor | null>(null);
 export const ProvedorMotor = CtxMotor.Provider;
@@ -118,6 +127,24 @@ export function useLiberadas(): Map<string, Liberada> {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [v],
   );
+}
+
+/** Quando o líder apertou "Passar todos" em cada pergunta, nesta rodada. */
+export function usePassagens(): Map<string, number> {
+  const m = useMotor();
+  const v = useVersaoDocs();
+  return useMemo(
+    () => passagens(m.docsLib().values(), zeramentos(m.doc(m.t.cfg))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [v],
+  );
+}
+
+/** Segundos para o celular passar sozinho depois que a resposta chega (0 = não passa). */
+export function useAvanco(): number {
+  const m = useMotor();
+  useVersaoDocs();
+  return tempoAvanco(m.doc(m.t.cfg));
 }
 
 /** Respostas preparadas pelos líderes (só no aparelho de líder). */

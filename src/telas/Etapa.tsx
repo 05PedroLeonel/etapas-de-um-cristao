@@ -20,7 +20,7 @@ import { pontosDaPergunta, respondeNoCelular, type EtapaC, type Pergunta } from 
 import { PERGUNTA_FINAL, pontosDo, RESULTADOS, ROTULOS, type Resultado } from "../lib/pontos";
 import { MAX_RESPOSTA_MEMBRO, passosDaEtapa, type Liberada, type RespostaMembro, type VisaoMembro } from "../lib/visao";
 import { Contador, useAvisar, Versiculos } from "../ui/comum";
-import { useConfigPontos, useMotor } from "../ui/contexto";
+import { useAvanco, useConfigPontos, useMotor, usePassagens } from "../ui/contexto";
 import { confete, tocar, vibrar } from "../ui/efeitos";
 import { IconePonto } from "../ui/icones";
 import { TrilhaEtapa } from "../ui/trilhaEtapa";
@@ -112,13 +112,50 @@ function CartaoPergunta({ visao, etapa, liberadas }: { visao: VisaoMembro; etapa
     marcaAntes.current = { id, ok: marca };
   }, [passo?.pergunta.id, marca]);
 
-  if (!passo) return null;
-  const ultima = p.indice === passos.length - 1;
+  // Para onde a pessoa foi por último: voltando para reler, o celular não passa sozinho.
+  const direcao = useRef<"frente" | "tras">("frente");
   const ir = (i: number) => {
     tocar("toque");
+    direcao.current = i < p.indice ? "tras" : "frente";
     const alvo = passos[i];
     Acoes.irPara(m, etapa.id, alvo ? alvo.pergunta.id : null);
   };
+  const irRef = useRef(ir);
+  useEffect(() => {
+    irRef.current = ir;
+  });
+
+  // "Passar todos": vale para quem já estava nesta pergunta quando o líder apertou. O relógio dos
+  // documentos respeita a ordem dos acontecimentos: quem chegou depois do aperto fica onde está.
+  const passagens = usePassagens();
+  const marcaPassar = passo ? passagens.get(passo.pergunta.id) : undefined;
+  const passouPor = useRef("");
+  useEffect(() => {
+    const id = passo?.pergunta.id;
+    if (!id || !marcaPassar || marcaPassar <= p.t) return;
+    const chave = `${id}:${marcaPassar}`;
+    if (passouPor.current === chave) return;
+    passouPor.current = chave;
+    vibrar(40);
+    irRef.current(p.indice + 1);
+  }, [passo?.pergunta.id, marcaPassar, p.t, p.indice]);
+
+  // Depois que a resposta chega, o celular conta alguns segundos e passa sozinho.
+  const avanco = useAvanco();
+  const [contagem, setContagem] = useState<{ id: string; desde: number } | null>(null);
+  const [ficar, setFicar] = useState<string | null>(null);
+  const idPergunta = passo?.pergunta.id;
+  const temResposta = !!liberada;
+  useEffect(() => {
+    if (!idPergunta || !temResposta || !avanco || direcao.current === "tras" || ficar === idPergunta) {
+      setContagem(null);
+      return;
+    }
+    setContagem((c) => (c?.id === idPergunta ? c : { id: idPergunta, desde: Date.now() }));
+  }, [idPergunta, temResposta, avanco, ficar]);
+
+  if (!passo) return null;
+  const ultima = p.indice === passos.length - 1;
 
   return (
     <>
@@ -179,6 +216,20 @@ function CartaoPergunta({ visao, etapa, liberadas }: { visao: VisaoMembro; etapa
         </section>
       )}
 
+      {contagem && contagem.id === passo.pergunta.id && (
+        <ContagemAvanco
+          key={`${contagem.id}:${contagem.desde}`}
+          desde={contagem.desde}
+          segundos={avanco}
+          ultima={ultima}
+          aoTerminar={() => ir(p.indice + 1)}
+          aoFicar={() => {
+            tocar("toque");
+            setFicar(passo.pergunta.id);
+          }}
+        />
+      )}
+
       <nav className="navegacao-pergunta">
         <button className="botao fantasma" disabled={p.indice === 0} onClick={() => ir(p.indice - 1)}>
           <ArrowLeft size={18} /> Anterior
@@ -192,6 +243,55 @@ function CartaoPergunta({ visao, etapa, liberadas }: { visao: VisaoMembro; etapa
 }
 
 const LETRAS = ["A", "B", "C", "D", "E", "F"];
+
+/** "Indo para a próxima em 12 s", com uma barra que esvazia; no fim, passa sozinho. */
+function ContagemAvanco({
+  desde,
+  segundos,
+  ultima,
+  aoTerminar,
+  aoFicar,
+}: {
+  desde: number;
+  segundos: number;
+  ultima: boolean;
+  aoTerminar: () => void;
+  aoFicar: () => void;
+}) {
+  const total = segundos * 1000;
+  const [resta, setResta] = useState(() => Math.max(0, desde + total - Date.now()));
+  const terminar = useRef(aoTerminar);
+  useEffect(() => {
+    terminar.current = aoTerminar;
+  });
+  useEffect(() => {
+    const t = setInterval(() => {
+      const r = Math.max(0, desde + segundos * 1000 - Date.now());
+      setResta(r);
+      if (r <= 0) {
+        clearInterval(t);
+        terminar.current();
+      }
+    }, 250);
+    return () => clearInterval(t);
+  }, [desde, segundos]);
+  const falta = Math.ceil(resta / 1000);
+  return (
+    <div className="contagem-avanco" role="timer">
+      <div className="contagem-avanco-linha">
+        <span>
+          {ultima ? "Indo para a pergunta final" : "Indo para a próxima"} em <b>{falta} s</b>
+        </span>
+        <button className="contagem-avanco-ficar" onClick={aoFicar}>
+          Ficar aqui
+        </button>
+      </div>
+      <span className="contagem-avanco-barra" aria-hidden="true">
+        <span style={{ transform: `scaleX(${total ? resta / total : 0})` }} />
+      </span>
+    </div>
+  );
+}
 
 function DicaPergunta({ pergunta }: { pergunta: Pergunta }) {
   const pts = pontosDaPergunta(pergunta);

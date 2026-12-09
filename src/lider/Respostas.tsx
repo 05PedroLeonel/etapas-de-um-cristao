@@ -8,10 +8,46 @@ import * as Acoes from "../lib/acoes";
 import { pontosDaPergunta, ROTULOS_TIPO, tipoDe, type Pergunta, type PontoC } from "../lib/conteudo";
 import { sugestaoDeResposta } from "../lib/gabarito";
 import { passosDaEtapa, type Liberada, type VisaoMembro } from "../lib/visao";
-import { Personagem, primeiroNome, useAvisar } from "../ui/comum";
+import { Confirmar, Personagem, primeiroNome, useAvisar } from "../ui/comum";
 import { certaDe, useCertas, useConteudo, useGabarito, useLiberadas, useMembros, useMotor } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { IconeEtapa, IconePonto } from "../ui/icones";
+
+/**
+ * "Recolher todas as respostas": tira dos celulares, de uma vez, as respostas enviadas destas perguntas.
+ * Ninguém sai do lugar; quem está nelas volta a esperar e as respostas preparadas continuam guardadas.
+ */
+export function RecolherTodas({ ids, deOnde }: { ids: string[]; deOnde: string }) {
+  const m = useMotor();
+  const avisar = useAvisar();
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <button className="botao fantasma pequeno" disabled={!ids.length} onClick={() => setAberto(true)}>
+        <Undo2 size={16} /> Recolher todas as respostas{ids.length ? ` (${ids.length})` : ""}
+      </button>
+      <Confirmar
+        aberto={aberto}
+        titulo={`Recolher todas as respostas ${deOnde}?`}
+        texto={
+          <p>
+            {ids.length === 1 ? "A resposta enviada some" : `As ${ids.length} respostas enviadas somem`} dos celulares e
+            quem está nessas perguntas volta a esperar. Ninguém sai do lugar, e o que você preparou continua guardado para
+            enviar de novo.
+          </p>
+        }
+        confirmar="Recolher"
+        aoConfirmar={() => {
+          Acoes.recolherRespostas(m, ids);
+          setAberto(false);
+          tocar("toque");
+          avisar({ texto: ids.length === 1 ? "Resposta recolhida." : "Respostas recolhidas.", tipo: "info" });
+        }}
+        aoCancelar={() => setAberto(false)}
+      />
+    </>
+  );
+}
 
 /** Texto que já vem no campo: o que o líder salvou ou a sugestão do conteúdo inicial. */
 export function respostaBase(gab: Map<string, string>, perguntaId: string): string {
@@ -27,6 +63,7 @@ export function CaixaEnviar({
   nela,
   membrosEtapa,
   mostrarSalvar,
+  compacta,
 }: {
   pergunta: Pergunta;
   ponto: PontoC;
@@ -39,6 +76,8 @@ export function CaixaEnviar({
   /** todos os membros da etapa (para ver as respostas de alternativas e de resposta livre) */
   membrosEtapa?: VisaoMembro[];
   mostrarSalvar?: boolean;
+  /** dentro do roteiro do Ao vivo: sem repetir a pergunta e sem a fila de rostinhos (já aparecem em volta) */
+  compacta?: boolean;
 }) {
   const m = useMotor();
   const avisar = useAvisar();
@@ -57,6 +96,9 @@ export function CaixaEnviar({
   const podeEnviar = !!limpo || (tipo === "alternativas" && certa !== undefined);
   const esperando = (nela ?? []).length;
   const respondentes = (membrosEtapa ?? []).filter((v) => v.respostas.has(pergunta.id));
+  const [todasLivres, setTodasLivres] = useState(false);
+  const LIMITE_LIVRES = 4;
+  const livresVisiveis = compacta && !todasLivres ? respondentes.slice(0, LIMITE_LIVRES) : respondentes;
 
   const enviar = () => {
     if (!podeEnviar) return;
@@ -68,22 +110,26 @@ export function CaixaEnviar({
   };
 
   return (
-    <div className={`caixa-enviar ${liberada ? "enviada" : ""} ${esperando && !liberada ? "com-espera" : ""}`}>
-      <div className="caixa-enviar-topo">
-        <span className="tag">
-          <IconePonto nome={ponto.icone} tamanho={13} /> {ponto.palavra} · Pergunta {indice + 1}
-        </span>
-        {liberada ? (
-          <span className="selo-enviada">
-            <Check size={14} strokeWidth={3} /> Enviada
+    <div
+      className={`caixa-enviar ${compacta ? "compacta" : ""} ${liberada ? "enviada" : ""} ${esperando && !liberada ? "com-espera" : ""}`}
+    >
+      {!compacta && (
+        <div className="caixa-enviar-topo">
+          <span className="tag">
+            <IconePonto nome={ponto.icone} tamanho={13} /> {ponto.palavra} · Pergunta {indice + 1}
           </span>
-        ) : esperando ? (
-          <span className="selo-esperando">
-            <span className="pulso" aria-hidden="true" /> {esperando} esperando
-          </span>
-        ) : null}
-      </div>
-      <p className="caixa-enviar-pergunta">{pergunta.texto}</p>
+          {liberada ? (
+            <span className="selo-enviada">
+              <Check size={14} strokeWidth={3} /> Enviada
+            </span>
+          ) : esperando ? (
+            <span className="selo-esperando">
+              <span className="pulso" aria-hidden="true" /> {esperando} esperando
+            </span>
+          ) : null}
+        </div>
+      )}
+      {!compacta && <p className="caixa-enviar-pergunta">{pergunta.texto}</p>}
       <p className="caixa-enviar-tipo">
         {tipo === "alternativas" ? <ListChecks size={14} /> : tipo === "livre" ? <PenLine size={14} /> : <MessageCircle size={14} />}{" "}
         {ROTULOS_TIPO[tipo]}
@@ -122,7 +168,7 @@ export function CaixaEnviar({
       {tipo === "livre" && membrosEtapa && (
         <ul className="respostas-livres">
           {respondentes.length === 0 && <li className="vazia">Ninguém escreveu ainda.</li>}
-          {respondentes.map((v) => {
+          {livresVisiveis.map((v) => {
             const r = v.respostas.get(pergunta.id);
             const marca = v.marcas.get(pergunta.id);
             return (
@@ -161,7 +207,12 @@ export function CaixaEnviar({
           })}
         </ul>
       )}
-      {esperando > 0 && (
+      {tipo === "livre" && compacta && respondentes.length > LIMITE_LIVRES && (
+        <button className="ver-todas-livres" onClick={() => setTodasLivres(!todasLivres)}>
+          {todasLivres ? "Mostrar menos" : `Ver todas as ${respondentes.length} respostas`}
+        </button>
+      )}
+      {esperando > 0 && !compacta && (
         <div className="caixa-enviar-gente">
           {(nela ?? []).map((v) => (
             <Personagem key={v.pid} nome={v.nome} cor={v.cor} tamanho={22} rotulo={primeiroNome(v.nome)} />
@@ -233,16 +284,25 @@ export function Respostas() {
   const membros = useMembros();
   const liberadas = useLiberadas();
   const gab = useGabarito();
+  const todasEnviadas = conteudo.etapas.flatMap((e) =>
+    passosDaEtapa(e)
+      .filter((p) => liberadas.has(p.pergunta.id))
+      .map((p) => p.pergunta.id),
+  );
   return (
     <div className="respostas">
-      <p className="dica">
-        Prepare aqui as respostas. <strong>Enviar</strong> faz a resposta aparecer na hora para quem está na pergunta (e
-        para quem chegar nela depois). As respostas enviadas valem até você começar uma nova rodada.
-      </p>
+      <div className="respostas-topo">
+        <p className="dica">
+          Prepare aqui as respostas. <strong>Enviar</strong> faz a resposta aparecer na hora para quem está na pergunta (e
+          para quem chegar nela depois). As respostas enviadas valem até você recolher ou começar uma nova rodada.
+        </p>
+        <RecolherTodas ids={todasEnviadas} deOnde="de todas as etapas" />
+      </div>
       {conteudo.etapas.map((e) => {
         const passos = passosDaEtapa(e);
         const aqui = membros.filter((v) => v.etapaId === e.id);
-        const enviadas = passos.filter((p) => liberadas.has(p.pergunta.id)).length;
+        const enviadasIds = passos.filter((p) => liberadas.has(p.pergunta.id)).map((p) => p.pergunta.id);
+        const enviadas = enviadasIds.length;
         return (
           <details key={e.id} className="grupo-respostas" open={aqui.length > 0}>
             <summary>
@@ -258,6 +318,11 @@ export function Respostas() {
               </span>
             </summary>
             <div className="grupo-respostas-corpo">
+              {enviadas > 0 && (
+                <div className="grupo-respostas-acoes">
+                  <RecolherTodas ids={enviadasIds} deOnde={`da etapa ${e.nome}`} />
+                </div>
+              )}
               {passos.map((p) => (
                 <CaixaEnviar
                   key={p.pergunta.id}
