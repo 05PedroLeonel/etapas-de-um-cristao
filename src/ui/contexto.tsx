@@ -76,6 +76,11 @@ export function useVisao(pid: string | null | undefined): VisaoMembro | null {
   );
 }
 
+// Visão de cada membro guardada até algum documento dele mudar: com 200 pessoas andando pela etapa,
+// recalcular todo mundo a cada mudança travava o painel do líder e celular simples.
+const cacheVisoes = new WeakMap<Motor, Map<string, { chave: unknown[]; visao: VisaoMembro }>>();
+const mesmaChave = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 /** Todos os membros da célula (o jogador só enxerga dos outros o que é público). */
 export function useMembros(): VisaoMembro[] {
   const m = useMotor();
@@ -83,10 +88,23 @@ export function useMembros(): VisaoMembro[] {
   const conteudo = useConteudo();
   return useMemo(() => {
     const cfg = m.doc(m.t.cfg);
-    return m
-      .perfis()
-      .map((p) => montarVisao(p.pid, m.docsDoMembro(p.pid), cfg, conteudo))
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    let cache = cacheVisoes.get(m);
+    if (!cache) cacheVisoes.set(m, (cache = new Map()));
+    const lista: VisaoMembro[] = [];
+    const presentes = new Set<string>();
+    for (const [pid, d] of m.docsDosMembros()) {
+      presentes.add(pid);
+      const chave: unknown[] = [d.perfil, d.priv, d.lider, cfg, conteudo, ...[...d.resp].flat(), ...[...d.lresp].flat()];
+      const guardada = cache.get(pid);
+      if (guardada && mesmaChave(guardada.chave, chave)) lista.push(guardada.visao);
+      else {
+        const visao = montarVisao(pid, d, cfg, conteudo);
+        cache.set(pid, { chave, visao });
+        lista.push(visao);
+      }
+    }
+    for (const pid of cache.keys()) if (!presentes.has(pid)) cache.delete(pid);
+    return lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, conteudo]);
 }

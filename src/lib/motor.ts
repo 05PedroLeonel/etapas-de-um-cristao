@@ -109,6 +109,7 @@ export class Motor {
   private ouvintes = new Set<() => void>();
   private ouvintesEventos = new Set<(e: EventoMotor) => void>();
   private timerNotificar: ReturnType<typeof setTimeout> | null = null;
+  private ultimaNotificacao = 0;
   private timerPresenca: ReturnType<typeof setInterval> | null = null;
   private timerVarredura: ReturnType<typeof setInterval> | null = null;
   private timerProprios: ReturnType<typeof setTimeout> | null = null;
@@ -159,13 +160,19 @@ export class Motor {
     }
   }
 
+  /**
+   * Avisa a tela que algo mudou. Mudanças soltas aparecem em ~30 ms; quando chega muita coisa junta
+   * (200 pessoas andando pela etapa ao mesmo tempo), a tela redesenha no máximo ~5 vezes por segundo.
+   */
   private notificar() {
     if (this.timerNotificar) return;
+    const espera = Math.max(30, 200 - (Date.now() - this.ultimaNotificacao));
     this.timerNotificar = setTimeout(() => {
       this.timerNotificar = null;
+      this.ultimaNotificacao = Date.now();
       this.versao++;
       for (const f of this.ouvintes) f();
-    }, 30);
+    }, espera);
   }
 
   // ------------------------------------------------------------------ carregar / persistir
@@ -781,10 +788,18 @@ export class Motor {
     const carga = await this.cargaPresenca(false);
     if (!carga) return;
     this.relay.publicar(this.t.pres, carga, { qos: 0 });
-    if (this.relay.conectados() > 0) {
-      this.online.set(id, { t: Date.now(), papel: this.papel === "lider" ? "l" : "j" });
-      this.notificar();
-    }
+    if (this.relay.conectados() > 0) this.marcarOnline(id, this.papel === "lider" ? "l" : "j");
+  }
+
+  /**
+   * Atualiza a presença. A tela só redesenha quando alguém aparece (ou muda de papel), não a cada aviso:
+   * com 200 pessoas chegam ~27 avisos por segundo, e redesenhar tudo a cada um trava celular simples.
+   */
+  private marcarOnline(id: string, papel: "l" | "j") {
+    const antes = this.online.get(id);
+    const agora = Date.now();
+    this.online.set(id, { t: agora, papel });
+    if (!antes || antes.t <= agora - ONLINE_MS || antes.papel !== papel) this.notificar();
   }
 
   private async receberPresenca(carga: Uint8Array) {
@@ -798,9 +813,9 @@ export class Motor {
         s?: unknown;
       };
       if (typeof d.id !== "string" || d.id.length > 40) return;
-      if (d.s) this.online.delete(d.id);
-      else this.online.set(d.id, { t: Date.now(), papel: d.p === "l" ? "l" : "j" });
-      this.notificar();
+      if (d.s) {
+        if (this.online.delete(d.id)) this.notificar();
+      } else this.marcarOnline(d.id, d.p === "l" ? "l" : "j");
     } catch {
       /* presença inválida */
     }
@@ -833,6 +848,7 @@ export class Motor {
 
   async definirPapel(p: Papel | null): Promise<void> {
     if (this.papel !== p) this.enviarSaida();
+    const antes = this.relay ? this.inscricoes() : null;
     this.papel = p;
     A.gravar(`${this.arm}.modo`, p);
     this.cacheChaves.clear();
@@ -841,7 +857,11 @@ export class Motor {
       const c = classificar(this.celula.base, t);
       if (c) this.enfileirar(t, () => this.processar(t, c, b.env, -1));
     }
-    this.reiniciarConexao();
+    // Quem só ganha inscrições novas (o membro que acabou de entrar) continua na mesma conexão:
+    // reconectar faria o celular baixar de novo os perfis de todo mundo.
+    const depois = this.inscricoes();
+    if (this.relay && antes && antes.every((t) => depois.includes(t))) this.relay.inscrever(depois);
+    else this.reiniciarConexao();
     this.persistirProprios();
     this.notificar();
     await this.prepararSaida();
@@ -1047,6 +1067,28 @@ export class Motor {
       const pid = t.slice(prefixo.length);
       const perfil = valor<PerfilBase>(doc, "p");
       if (perfil && !removidos.has(pid)) out.push({ pid, perfil, doc });
+    }
+    return out;
+  }
+
+  /** Documentos de todos os membros de uma vez (uma passada só, em vez de uma por membro). */
+  docsDosMembros(): Map<string, DocsMembro> {
+    const out = new Map<string, DocsMembro>();
+    for (const p of this.perfis()) out.set(p.pid, { perfil: p.doc, priv: undefined, resp: new Map(), lider: undefined, lresp: new Map() });
+    const pr = `${this.t.base}/resp/`;
+    const pl = `${this.t.base}/lider/`;
+    for (const [t, d] of this.docs) {
+      const resp = t.startsWith(pr);
+      if (!resp && !t.startsWith(pl)) continue;
+      const resto = t.slice(resp ? pr.length : pl.length);
+      const barra = resto.indexOf("/");
+      if (barra < 0) continue;
+      const x = out.get(resto.slice(0, barra));
+      if (x) (resp ? x.resp : x.lresp).set(resto.slice(barra + 1), d);
+    }
+    for (const [pid, x] of out) {
+      x.priv = this.docs.get(this.t.priv(pid));
+      x.lider = this.docs.get(this.t.lider(pid));
     }
     return out;
   }
