@@ -697,6 +697,8 @@ export class Motor {
   }
 
   private async publicar(topico: string, somente?: number): Promise<void> {
+    // sala temporária vencida: só a configuração (que diz que venceu) volta para os relays
+    if (this.expirada() && topico !== this.t.cfg) return;
     const c = classificar(this.celula.base, topico);
     const doc = this.docs.get(topico);
     if (!c || !doc || !this.souEscritor(c)) return;
@@ -737,7 +739,7 @@ export class Motor {
       k,
       setTimeout(() => {
         this.timersReenvio.delete(k);
-        if (this.fechado) return;
+        if (this.fechado || (this.expirada() && topico !== this.t.cfg)) return;
         const c = classificar(this.celula.base, topico);
         if (!c || (c.pid && this.removidos().has(c.pid))) return;
         if (!this.relay?.estaConectado(idx)) {
@@ -1184,11 +1186,15 @@ export class Motor {
     return e !== null && e < Date.now();
   }
 
-  /** Apaga dos relays tudo o que este aparelho conhece da célula (e a sala fechada). Sala vencida. */
+  /**
+   * Sala vencida: apaga dos relays tudo o que este aparelho conhece dela (e a sala fechada), menos a
+   * configuração, que fica para quem abrir o link ou o QR Code saber que a sala venceu.
+   */
   apagarDosRelays(): void {
     const alvos = new Set<string>([...this.docs.keys(), ...this.brutos.keys()]);
     const s = this.sala();
     if (s) alvos.add(s.topico);
+    alvos.delete(this.t.cfg);
     for (const t of alvos) this.relay?.publicar(t, "", { reter: true });
   }
 
