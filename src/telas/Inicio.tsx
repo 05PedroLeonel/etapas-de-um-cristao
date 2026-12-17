@@ -1,10 +1,13 @@
 // Início (sem sala aberta): testar na sala de teste, entrar na sala da célula (nome + senha) ou criar a
 // sala de uma célula. Não há atalho para nenhuma sala de célula: só pelo QR Code dela ou pelo nome e senha.
-// Só líderes com senha criam salas: antes do formulário vem a senha de líder.
+// Só líderes com senha criam salas: antes do formulário vem a senha de líder (da sala de teste). Toda sala
+// tem a sua própria senha de líder e não abre com a senha de outra. Senha pessoal: sala permanente.
+// Senha geral: sala temporária (3 dias).
 // "Sou líder", no alto, abre o painel da sala de teste.
 import {
   ArrowRight,
   Check,
+  Hourglass,
   KeyRound,
   LoaderCircle,
   Lock,
@@ -16,7 +19,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as A from "../lib/armazenamento";
 import { abrirToken, criarGenese, normalizarSenha, type Celula } from "../lib/celula";
 import { conferirLider, type ResultadoLider } from "../lib/lideres";
@@ -83,6 +86,10 @@ async function conferirNaPadrao(senha: string): Promise<{ celula: Celula | null;
   const celula = await abrirToken(padrao.token);
   return { celula, r: await conferirLider(celula, senha, relays(), document.baseURI) };
 }
+
+/** Salas criadas com a senha geral duram 3 dias. */
+export const DURACAO_TEMPORARIA = 3 * 24 * 60 * 60 * 1000;
+type TipoCriador = "pessoal" | "geral";
 
 export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
   const padrao = celulaPadrao();
@@ -254,6 +261,7 @@ function LiderInicio({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => vo
       return "ok";
     },
     semConfig: "Não consegui carregar a célula agora. Confira a internet e tente de novo.",
+    geral: "Essa é a senha geral de líder: ela não abre este painel. Ela serve para criar uma sala temporária em “Criar sala”.",
   });
   const { limpar } = s;
 
@@ -279,7 +287,8 @@ function LiderInicio({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => vo
           }
         />
         <p className="dica pequena">
-          Líder de outra sala? Entre na sala da sua célula e toque em <strong>Sou líder</strong> lá dentro.
+          Líder de outra sala? Entre na sala da sua célula e toque em <strong>Sou líder</strong> lá dentro. Com a senha
+          geral, use <strong>Criar sala</strong>.
         </p>
         <p className="dica pequena">
           <ShieldCheck size={14} /> A senha não fica guardada no site. Espaços e maiúsculas não fazem diferença.
@@ -318,7 +327,7 @@ function EntrarNaSala({
 }) {
   const [senha, setSenha] = useState("");
   const [lembrar, setLembrar] = useState(true);
-  const [estado, setEstado] = useState<"" | "buscando" | "nao-achou" | "sem-conexao">("");
+  const [estado, setEstado] = useState<"" | "buscando" | "nao-achou" | "sem-conexao" | "expirou">("");
   const pronto = identidadeValida(ident) && senhaSalaValida(senha);
 
   return (
@@ -372,6 +381,11 @@ function EntrarNaSala({
           Não consegui me conectar agora. Confira a internet e tente de novo.
         </p>
       )}
+      {estado === "expirou" && (
+        <p className="erro" role="alert">
+          Essa sala era temporária e já venceu. Peça ao líder para criar uma nova.
+        </p>
+      )}
       <button className="botao primario largo" disabled={!pronto || estado === "buscando"}>
         {estado === "buscando" ? (
           <>
@@ -408,15 +422,38 @@ function CriarSala({
   aoCriar: (m: Motor) => void;
   voltar: () => void;
 }) {
-  const [senhaLider, setSenhaLider] = useState<string | null>(null);
-  if (senhaLider === null) return <PortaoLider aoLiberar={setSenhaLider} voltar={voltar} />;
-  return <FormCriarSala ident={ident} setIdent={setIdent} senhaLider={senhaLider} aoCriar={aoCriar} voltar={voltar} />;
+  const [liberado, setLiberado] = useState<{ senha: string; tipo: TipoCriador } | null>(null);
+  if (liberado === null) return <PortaoLider aoLiberar={(senha, tipo) => setLiberado({ senha, tipo })} voltar={voltar} />;
+  return (
+    <FormCriarSala
+      ident={ident}
+      setIdent={setIdent}
+      senhaLider={liberado.senha}
+      tipo={liberado.tipo}
+      aoCriar={aoCriar}
+      voltar={voltar}
+    />
+  );
 }
 
-function PortaoLider({ aoLiberar, voltar }: { aoLiberar: (senha: string) => void; voltar: () => void }) {
+function PortaoLider({
+  aoLiberar,
+  voltar,
+}: {
+  aoLiberar: (senha: string, tipo: TipoCriador) => void;
+  voltar: () => void;
+}) {
+  const tipo = useRef<TipoCriador>("pessoal");
   const s = useSenhaLider({
-    conferir: async (senha) => (await conferirNaPadrao(senha)).r.status,
-    aoAcertar: aoLiberar,
+    conferir: async (senha) => {
+      const { r } = await conferirNaPadrao(senha);
+      if (r.status === "ok" || r.status === "geral") {
+        tipo.current = r.status === "ok" ? "pessoal" : "geral";
+        return "ok";
+      }
+      return r.status;
+    },
+    aoAcertar: (senha) => aoLiberar(senha, tipo.current),
     semConfig: "Não consegui conferir a senha agora. Confira a internet e tente de novo.",
   });
   return (
@@ -425,7 +462,8 @@ function PortaoLider({ aoLiberar, voltar }: { aoLiberar: (senha: string) => void
         <LockKeyhole size={20} /> Criar sala: só para líderes
       </h2>
       <p className="dica">
-        Só líderes com senha criam sala. Digite a senha de líder que você recebeu para criar a sala da sua célula.
+        Só líderes com senha criam sala. Digite a senha de líder que você recebeu para criar a sala da sua célula (com a
+        senha geral, a sala dura 3 dias).
       </p>
       <CamposSenhaLider
         s={s}
@@ -448,12 +486,14 @@ function FormCriarSala({
   ident,
   setIdent,
   senhaLider,
+  tipo,
   aoCriar,
   voltar,
 }: {
   ident: IdentidadeSala;
   setIdent: (i: IdentidadeSala) => void;
   senhaLider: string;
+  tipo: TipoCriador;
   aoCriar: (m: Motor) => void;
   voltar: () => void;
 }) {
@@ -463,6 +503,7 @@ function FormCriarSala({
   const [lembrar, setLembrar] = useState(true);
   const [erro, setErro] = useState("");
   const [criando, setCriando] = useState(false);
+  const temporaria = tipo === "geral";
   // Toda sala tem a sua própria senha de líder, separada da senha que liberou o "Criar sala":
   // assim uma célula não abre o painel da outra. É ela que se passa para os outros líderes da sala.
   const igualAutorizacao = !!senhaPropria && normalizarSenha(senhaPropria) === normalizarSenha(senhaLider);
@@ -493,8 +534,14 @@ function FormCriarSala({
               setCriando(false);
               return;
             }
+            const expiraEm = temporaria ? Date.now() + DURACAO_TEMPORARIA : undefined;
             const g = await criarGenese(id.celula, [senhaPropria], "lider", async (celula) => ({
-              sala: { ...id, topico, env: await selarSala(chave, topico, { ...id, token: celula.token, criadoEm: Date.now() }) },
+              sala: {
+                ...id,
+                topico,
+                env: await selarSala(chave, topico, { ...id, token: celula.token, criadoEm: Date.now(), ...(expiraEm ? { expiraEm } : {}) }),
+              },
+              ...(expiraEm ? { expiraEm, temporaria: true } : {}),
             }));
             A.usarSessao(!lembrar);
             A.gravar("celula", g.celula.token);
@@ -516,8 +563,16 @@ function FormCriarSala({
         <Plus size={20} /> Criar a sala da célula
       </h2>
       <p className="ok-linha">
-        <Check size={16} /> Senha de líder conferida
+        <Check size={16} /> {temporaria ? "Senha geral conferida" : "Senha de líder conferida"}
       </p>
+      {temporaria && (
+        <p className="aviso-temporaria-texto">
+          <Hourglass size={16} />
+          <span>
+            Com a senha geral, a sala é <strong>temporária</strong>: fica disponível por 3 dias e depois some sozinha.
+          </span>
+        </p>
+      )}
       <p className="dica">
         Preencha o nome da célula e a senha da sala. Só entra quem souber esses dados, e cada célula fica separada das
         outras.
@@ -554,7 +609,11 @@ function FormCriarSala({
         />
       </label>
       {igualAutorizacao && (
-        <p className="erro">Escolha uma senha de líder só desta sala, diferente da senha que liberou o “Criar sala”.</p>
+        <p className="erro">
+          {temporaria
+            ? "Use uma senha diferente da senha geral: muita gente sabe a geral."
+            : "Escolha uma senha de líder só desta sala, diferente da senha que liberou o “Criar sala”."}
+        </p>
       )}
       {!!senhaPropria2 && senhaPropria !== senhaPropria2 && <p className="erro">As duas senhas de líder não estão iguais.</p>}
       {!diferentes && <p className="erro">A senha da sala (dos membros) precisa ser diferente da senha de líder.</p>}

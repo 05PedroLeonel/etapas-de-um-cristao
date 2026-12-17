@@ -1,11 +1,12 @@
 // Inicialização: abre a sala (célula) pelo link ou pela última sala lembrada neste celular,
 // ou mostra o início para entrar numa sala fechada (nome + senha) ou criar uma.
 import { irParaInicio, relays } from "./ui/navegacao";
-import { LoaderCircle } from "lucide-react";
+import { Hourglass, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import * as A from "./lib/armazenamento";
 import { abrirToken, tokenDoEndereco } from "./lib/celula";
 import { Motor } from "./lib/motor";
+import { esquecerSala } from "./lib/sala";
 import { Painel } from "./lider/Painel";
 import { Entrada, Titulo } from "./telas/Entrada";
 import { Inicio } from "./telas/Inicio";
@@ -103,9 +104,40 @@ export function App() {
 function Raiz() {
   const m = useMotor();
   useVersao();
-
+  const vencida = m.expirada();
   // Nenhuma sala fica numa lista de atalhos: para voltar, é pelo QR Code dela ou pelo "Entrar em sala".
+
+  if (vencida) return <SalaVencida />;
   if (m.papel === "lider" && m.lider) return <Painel />;
   if (m.papel === "jogador" && m.eu) return <Jogo />;
   return <Entrada />;
+}
+
+/** Sala temporária que já venceu: some deste celular e dos relays. */
+function SalaVencida() {
+  const m = useMotor();
+  useEffect(() => {
+    esquecerSala(m.celula.id);
+    const t = setTimeout(() => m.apagarDosRelays(), 2500);
+    return () => clearTimeout(t);
+  }, [m]);
+  return (
+    <div className="entrada">
+      <Faixas />
+      <header className="entrada-topo">
+        <Marca />
+      </header>
+      <main className="entrada-conteudo">
+        <Titulo />
+        <div className="cartao entrada-cartao centro">
+          <Hourglass size={36} />
+          <h2>Esta sala era temporária e já venceu</h2>
+          <p className="dica">Salas criadas com a senha geral duram 3 dias. Peça ao líder para criar uma nova.</p>
+          <button className="botao primario largo" onClick={irParaInicio}>
+            Ir para o início
+          </button>
+        </div>
+      </main>
+    </div>
+  );
 }

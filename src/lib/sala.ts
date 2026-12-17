@@ -21,6 +21,8 @@ export interface DadosSala extends IdentidadeSala {
   /** link (token) da célula */
   token: string;
   criadoEm: number;
+  /** salas temporárias (criadas com a senha geral): quando vencem */
+  expiraEm?: number;
 }
 
 /** O que fica na configuração da célula para os aparelhos reenviarem a sala aos relays. */
@@ -104,6 +106,7 @@ export async function abrirSala(chave: CryptoKey, topico: string, env: unknown):
       setor: texto(d.setor),
       unidade: texto(d.unidade),
       criadoEm: typeof d.criadoEm === "number" ? d.criadoEm : 0,
+      ...(typeof d.expiraEm === "number" && Number.isFinite(d.expiraEm) ? { expiraEm: d.expiraEm } : {}),
     };
   } catch {
     return null;
@@ -116,6 +119,7 @@ export function salaCfgValida(s: unknown): s is SalaCfg {
 
 export type ResultadoBusca =
   | { status: "achou"; dados: DadosSala }
+  | { status: "expirou" }
   | { status: "nao-achou" }
   | { status: "sem-conexao" };
 
@@ -149,7 +153,7 @@ export function buscarSala(
           return;
         }
         void abrirSala(chave, topico, env).then((dados) => {
-          if (dados) fim({ status: "achou", dados });
+          if (dados) fim(dados.expiraEm && dados.expiraEm < Date.now() ? { status: "expirou" } : { status: "achou", dados });
         });
       },
       status: () => {},

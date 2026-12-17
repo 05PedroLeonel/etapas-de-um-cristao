@@ -148,10 +148,11 @@ Ou pelo terminal, gravando também a gênese no repositório (o site carrega a c
 mensagens):
 
 ```bash
-npm run celula -- "Nome da célula"   # pede as senhas de líder, uma por linha
+npm run celula -- "Nome da célula"   # pede as senhas, uma por linha (as que começam com geral: são senhas gerais)
 ```
 
-O comando mostra o token do link. **Não** coloque o token no repositório: ele é a chave da célula.
+O comando mostra o token do link. **Não** coloque o token no repositório: ele é a chave da célula (a única exceção é
+a sala de teste, em `src/lib/padrao.ts`).
 
 ## Estrutura
 
@@ -180,6 +181,15 @@ de salas nem atalho para sala nenhuma: cada sala só se acessa pelo QR Code dela
 cofres dela, no próprio aparelho (`src/lib/lideres.ts`), sem gravar nada. Depois o líder preenche o nome da célula
 (setor e unidade, se tiver), a senha da sala e a **senha de líder desta sala**, que precisa ser outra: assim a senha
 que libera o "Criar sala" não abre o painel de nenhuma sala criada, e uma célula não abre o painel da outra.
+
+Há dois tipos de senha na sala de teste:
+
+- **Senhas pessoais de líder** (uma por líder): abrem o painel da sala de teste e liberam criar salas permanentes.
+- **Senha geral** (líder central): o cofre dela não tem chave nenhuma. Ela **não abre painel nenhum**; só libera criar
+  salas **temporárias**, que duram 3 dias e depois somem dos celulares e dos relays. Dá para trocar em Ajustes da sala
+  de teste.
+
+Os cofres usam o mesmo sal, então a conferência deriva a senha uma vez só, mesmo com muitas senhas.
 Sem servidor, isso é uma trava do site: barra o uso normal, mas não alguém que monte as mensagens à mão.
 
 O token da sala de teste fica no código do site de propósito (qualquer um entra nela para testar). Sem a constante em

@@ -1,5 +1,6 @@
 // Senha de líder com limite de tentativas (5 por minuto neste aparelho).
-// Usada no "Sou líder" de dentro da sala, no "Sou líder" da página inicial e no "Criar sala".
+// Usada no "Sou líder" de dentro da sala (tela de entrada, barra do membro e perfil),
+// no "Sou líder" da página inicial e no "Criar sala".
 // O estado fica no hook (no componente de fora), porque o modal se remonta quando treme.
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -9,7 +10,8 @@ import { tocar, vibrar } from "./efeitos";
 const MAX_TENTATIVAS = 5;
 const JANELA = 60_000;
 
-export type ResultadoSenha = "ok" | "senha" | "sem-config";
+/** "pessoal" = é uma senha pessoal de líder, mas aqui vale outra (a senha de líder da sala). */
+export type ResultadoSenha = "ok" | "senha" | "sem-config" | "geral" | "pessoal";
 
 function tentativasRecentes(): number[] {
   return (A.ler<number[]>("tentativas") ?? []).filter((t) => typeof t === "number" && t > Date.now() - JANELA);
@@ -30,10 +32,16 @@ export function useSenhaLider({
   conferir,
   aoAcertar,
   semConfig = "A célula ainda está carregando. Confira a internet e tente de novo em alguns segundos.",
+  geral = "Essa é a senha geral de líder: ela só cria salas temporárias (em Criar sala, na página inicial). Para abrir este painel, use uma senha de líder dele.",
+  pessoal = "Essa é a sua senha pessoal de líder, mas aqui ela não serve. Use a senha de líder desta sala.",
 }: {
   conferir: (senha: string) => Promise<ResultadoSenha>;
   aoAcertar?: (senha: string) => void;
   semConfig?: string;
+  /** mensagem quando a senha é a geral e ela não serve para esta ação */
+  geral?: string;
+  /** mensagem quando a senha é pessoal de líder, mas aqui vale a senha de líder da sala */
+  pessoal?: string;
 }): EstadoSenha {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
@@ -84,6 +92,12 @@ export function useSenhaLider({
       setErro(semConfig);
       return;
     }
+    // Senha certa, mas de outro tipo: explica qual usar (não conta como tentativa errada).
+    if (r === "geral" || r === "pessoal") {
+      setErro(r === "geral" ? geral : pessoal);
+      setSenha("");
+      return;
+    }
     const novas = [...lista, Date.now()];
     A.gravar("tentativas", novas);
     setTremer((x) => x + 1);
@@ -108,6 +122,7 @@ export function CamposSenhaLider({
   textoConferindo = "Abrindo…",
   bloqueado = false,
   avisoBloqueado,
+  foco = true,
 }: {
   s: EstadoSenha;
   botao: ReactNode;
@@ -115,6 +130,8 @@ export function CamposSenhaLider({
   textoConferindo?: string;
   bloqueado?: boolean;
   avisoBloqueado?: string;
+  /** foca o campo ao aparecer (nos modais; não no meio de uma página) */
+  foco?: boolean;
 }) {
   return (
     <form
@@ -132,7 +149,7 @@ export function CamposSenhaLider({
           onChange={(e) => s.setSenha(e.target.value)}
           autoComplete="current-password"
           autoCapitalize="none"
-          autoFocus
+          autoFocus={foco}
           disabled={s.carregando || s.espera > 0}
         />
       </label>

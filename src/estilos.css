@@ -4322,3 +4322,27 @@ a.menu-site:hover {
 .entrada-heroi h1 {
   max-width: 80%;
 }
+
+/* Sala temporária (criada com a senha geral) */
+.aviso-temporaria {
+  border-color: #776423;
+}
+.aviso-temporaria .secao-titulo svg {
+  color: #ffd166;
+}
+.aviso-temporaria-texto {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #776423;
+  background: rgba(255, 209, 102, 0.07);
+  color: #ffe2a0;
+  font-size: 14px;
+}
+.aviso-temporaria-texto svg {
+  flex: none;
+  margin-top: 2px;
+}

@@ -10,6 +10,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  Hourglass,
   KeyRound,
   Link2,
   LoaderCircle,
@@ -22,6 +23,7 @@ import {
   Star,
   Upload,
   UserMinus,
+  Users,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as Acoes from "../lib/acoes";
@@ -39,10 +41,10 @@ import {
 } from "../lib/sala";
 import type { Zeramentos } from "../lib/visao";
 import { CamposSala } from "../ui/camposSala";
-import { Confirmar, Personagem, useAvisar } from "../ui/comum";
+import { Confirmar, dataHora, Personagem, useAvisar } from "../ui/comum";
 import { useConfigPontos, useMembros, useMotor, useNomeCelula, useSala, useVersaoDocs } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
-import { irParaInicio, relays } from "../ui/navegacao";
+import { celulaPadrao, irParaInicio, relays } from "../ui/navegacao";
 
 export function linkDaCelula(token: string): string {
   const u = new URL(window.location.href);
@@ -148,6 +150,9 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
   const arquivo = useRef<HTMLInputElement>(null);
   const alvoRemover = membros.find((x) => x.pid === remover);
   const senhas = m.quantidadeSenhas();
+  const expiraEm = m.expiraEm();
+  const ehPadrao = celulaPadrao()?.token === m.celula.token;
+  const gerais = m.quantidadeSenhasGerais();
 
   useEffect(() => setNomeCelula(nome), [nome]);
   useEffect(() => setPontos(cfgPontos), [cfgPontos]);
@@ -162,6 +167,17 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
 
   return (
     <div className="ajustes">
+      {expiraEm && (
+        <section className="cartao aviso-temporaria">
+          <h3 className="secao-titulo">
+            <Hourglass size={18} /> Sala temporária
+          </h3>
+          <p className="dica">
+            Esta sala foi criada com a senha geral e some sozinha em <strong>{dataHora(expiraEm)}</strong>. Depois disso,
+            ninguém mais entra e ela é apagada dos celulares e dos relays.
+          </p>
+        </section>
+      )}
       <section className="cartao">
         <h3 className="secao-titulo">
           <Link2 size={18} /> Link da sala
@@ -250,6 +266,12 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
           Esta célula tem <strong>{senhas}</strong> {senhas === 1 ? "senha de líder" : "senhas de líder"}. Qualquer uma
           abre o painel. Espaços, acentos e maiúsculas não fazem diferença.
         </p>
+        {ehPadrao && (
+          <p className="dica">
+            Esta é a <strong>sala de teste</strong>: as senhas de líder dela também liberam o <strong>Criar sala</strong>
+            na página inicial (salas permanentes). Passe só para líderes de confiança.
+          </p>
+        )}
         <div className="grade-senhas">
           <FormSenha
             titulo="Trocar a minha senha"
@@ -275,6 +297,30 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
           />
         </div>
       </section>
+
+      {ehPadrao && (
+        <section className="cartao">
+          <h3 className="secao-titulo">
+            <Users size={18} /> Senha geral (líder central)
+          </h3>
+          <p className="dica">
+            {gerais
+              ? "A senha geral está cadastrada. Ela serve só para outras pessoas criarem salas temporárias (3 dias) pela página inicial. Ela não abre este painel."
+              : "Nenhuma senha geral cadastrada. Com ela, outras pessoas criam salas temporárias (3 dias) pela página inicial, sem acesso a este painel."}
+          </p>
+          <FormSenha
+            titulo={gerais ? "Trocar a senha geral" : "Cadastrar senha geral"}
+            texto="A senha antiga para de funcionar na hora. Salas temporárias já criadas continuam até vencer."
+            botao={gerais ? "Trocar senha geral" : "Cadastrar"}
+            icone={<KeyRound size={16} />}
+            aoSalvar={async (s) => {
+              await m.definirSenhaGeral(s);
+              tocar("ok");
+              avisar({ texto: "Senha geral salva.", tipo: "ok" });
+            }}
+          />
+        </section>
+      )}
 
       <SecaoConteudoInicial />
 

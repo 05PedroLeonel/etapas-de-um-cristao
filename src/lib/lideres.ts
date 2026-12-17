@@ -10,8 +10,11 @@ import * as A from "./armazenamento.ts";
 import { b64u, deUtf8 } from "./b64.ts";
 import {
   abrirAlgumCofre,
+  abrirAlgumCofreGeral,
   chaveDaCelula,
+  type CacheCofres,
   cofresDe,
+  cofresGeraisDe,
   type Celula,
   type ChavesPublicasLider,
   type SegredosLider,
@@ -25,6 +28,8 @@ import { topicos } from "./topicos.ts";
 export type ResultadoLider =
   | { status: "ok"; segredos: SegredosLider; indice: number }
   | { status: "senha" }
+  /** é uma senha geral: só cria salas temporárias, não abre o painel */
+  | { status: "geral" }
   | { status: "sem-config" };
 
 /** Abre os envelopes de configuração que forem desta célula e assinados pelos líderes dela, e junta todos. */
@@ -55,8 +60,14 @@ export async function senhaDeLider(celula: Celula, cfg: Doc | null, senha: strin
   const cofres = cofresDe(cfg ?? undefined);
   const lk = valor<ChavesPublicasLider>(cfg ?? undefined, "lkeys");
   if (!cfg || !cofres.length || !lk) return { status: "sem-config" };
-  const r = await abrirAlgumCofre(celula, cofres, senha, lk);
-  return r ? { status: "ok", segredos: r.segredos, indice: r.indice } : { status: "senha" };
+  // As senhas pessoais e a geral são conferidas juntas: com o mesmo sal, a senha é derivada uma vez só.
+  const cache: CacheCofres = new Map();
+  const [r, geral] = await Promise.all([
+    abrirAlgumCofre(celula, cofres, senha, lk, cache),
+    abrirAlgumCofreGeral(celula, cofresGeraisDe(cfg), senha, cache),
+  ]);
+  if (r) return { status: "ok", segredos: r.segredos, indice: r.indice };
+  return geral ? { status: "geral" } : { status: "senha" };
 }
 
 /** Mensagens retidas de um tópico nos relays (no máximo uma por relay). */

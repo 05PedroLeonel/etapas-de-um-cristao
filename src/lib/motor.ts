@@ -10,10 +10,15 @@ import { b64u, deB64u, deUtf8, utf8 } from "./b64.ts";
 import * as A from "./armazenamento.ts";
 import {
   abrirAlgumCofre,
+  abrirAlgumCofreGeral,
   chaveDaCelula,
+  type CacheCofres,
   cofresDe,
+  cofresGeraisDe,
   fecharCofre,
+  fecharCofreGeral,
   pidDe,
+  salDosCofres,
   type Celula,
   type ChavesPublicasLider,
   type SegredosLider,
@@ -364,7 +369,7 @@ export class Motor {
   /** Todo aparelho da célula reenvia a sala aos relays ao conectar: se um relay perder, volta sozinha. */
   private publicarSala(idx?: number): void {
     const s = this.sala();
-    if (s && this.relay) this.relay.publicar(s.topico, JSON.stringify(s.env), { reter: true, somente: idx });
+    if (s && this.relay && !this.expirada()) this.relay.publicar(s.topico, JSON.stringify(s.env), { reter: true, somente: idx });
   }
 
   /**
@@ -920,13 +925,21 @@ export class Motor {
     this.salvarAgora();
   }
 
-  /** Tenta a senha em todos os cofres (uma senha por líder). */
-  async entrarComoLider(senha: string): Promise<"ok" | "senha" | "sem-config"> {
-    const cofres = cofresDe(this.docs.get(this.t.cfg));
+  /**
+   * Tenta a senha em todos os cofres (uma senha por líder).
+   * "geral" = é uma senha geral: ela só cria salas temporárias, não abre o painel.
+   */
+  async entrarComoLider(senha: string): Promise<"ok" | "senha" | "sem-config" | "geral"> {
+    const cfg = this.docs.get(this.t.cfg);
+    const cofres = cofresDe(cfg);
     const lk = this.chavesPublicasLider();
     if (!cofres.length || !lk) return "sem-config";
-    const r = await abrirAlgumCofre(this.celula, cofres, senha, lk);
-    if (!r) return "senha";
+    const cache: CacheCofres = new Map();
+    const [r, geral] = await Promise.all([
+      abrirAlgumCofre(this.celula, cofres, senha, lk, cache),
+      abrirAlgumCofreGeral(this.celula, cofresGeraisDe(cfg), senha, cache),
+    ]);
+    if (!r) return geral ? "geral" : "senha";
     this.lider = r.segredos;
     A.gravar(`${this.arm}.lider`, r.segredos);
     A.gravar(`${this.arm}.cofre`, r.indice);
@@ -960,7 +973,7 @@ export class Motor {
     if (!this.lider) throw new Error("Só líderes");
     const cofres = cofresDe(this.docs.get(this.t.cfg));
     const indice = A.ler<number>(`${this.arm}.cofre`);
-    const novo = await fecharCofre(this.celula, this.lider, nova);
+    const novo = await fecharCofre(this.celula, this.lider, nova, salDosCofres(cofres));
     if (typeof indice === "number" && indice >= 0 && indice < cofres.length) cofres[indice] = novo;
     else {
       cofres.push(novo);
@@ -969,11 +982,23 @@ export class Motor {
     this.escrever(this.t.cfg, { vaults: cofres, vault: null });
   }
 
+  /** Quantas senhas gerais (só criam salas temporárias) a célula tem. */
+  quantidadeSenhasGerais(): number {
+    return cofresGeraisDe(this.docs.get(this.t.cfg)).length;
+  }
+
+  /** Cadastra (ou troca) a senha geral: substitui as anteriores. */
+  async definirSenhaGeral(nova: string | null): Promise<void> {
+    if (!this.lider) throw new Error("Só líderes");
+    const sal = salDosCofres(cofresDe(this.docs.get(this.t.cfg)));
+    this.escrever(this.t.cfg, { gerais: nova ? [await fecharCofreGeral(this.celula, nova, sal)] : [] });
+  }
+
   /** Cadastra mais uma senha de líder. */
   async adicionarSenha(nova: string): Promise<void> {
     if (!this.lider) throw new Error("Só líderes");
     const cofres = cofresDe(this.docs.get(this.t.cfg));
-    cofres.push(await fecharCofre(this.celula, this.lider, nova));
+    cofres.push(await fecharCofre(this.celula, this.lider, nova, salDosCofres(cofres)));
     this.escrever(this.t.cfg, { vaults: cofres, vault: null });
   }
 
@@ -1144,6 +1169,27 @@ export class Motor {
       }
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ salas temporárias
+
+  /** Validade da sala (só salas temporárias, criadas com a senha geral). */
+  expiraEm(): number | null {
+    const v = valor<unknown>(this.docs.get(this.t.cfg), "expiraEm");
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  }
+
+  expirada(): boolean {
+    const e = this.expiraEm();
+    return e !== null && e < Date.now();
+  }
+
+  /** Apaga dos relays tudo o que este aparelho conhece da célula (e a sala fechada). Sala vencida. */
+  apagarDosRelays(): void {
+    const alvos = new Set<string>([...this.docs.keys(), ...this.brutos.keys()]);
+    const s = this.sala();
+    if (s) alvos.add(s.topico);
+    for (const t of alvos) this.relay?.publicar(t, "", { reter: true });
   }
 
   temConfiguracao(): boolean {
