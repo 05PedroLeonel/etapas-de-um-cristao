@@ -14,16 +14,16 @@ import { createPortal } from "react-dom";
 import { referenciaCompleta } from "../lib/biblia";
 import { tocar } from "./efeitos";
 
-/** Cores dos personagens: verde, branco e cinzas primeiro (a cara da Central), depois tons para diferenciar. */
+/** Cores dos personagens (no visual claro): azul-marinho e sol primeiro, depois tons para diferenciar. */
 export const CORES_PERSONAGEM = [
-  "#00E067",
-  "#FFFFFF",
+  "#0B1F4A",
+  "#FFB648",
+  "#17A865",
+  "#3B82F6",
+  "#FF7A59",
+  "#8B5CF6",
+  "#EC4899",
   "#9E9E9E",
-  "#7DFFB6",
-  "#5FD3E8",
-  "#FFD166",
-  "#FF8A65",
-  "#B39DDB",
 ];
 
 export function iniciais(nome: string): string {

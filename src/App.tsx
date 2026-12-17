@@ -13,7 +13,7 @@ import { Inicio } from "./telas/Inicio";
 import { Jogo } from "./telas/Jogo";
 import { ProvedorAvisos } from "./ui/comum";
 import { ProvedorMotor, useMotor, useNomeCelula, useVersao } from "./ui/contexto";
-import { Faixas, Marca } from "./ui/marca";
+import { Marca } from "./ui/marca";
 
 type Estado =
   | { fase: "carregando" }
@@ -76,7 +76,6 @@ export function App() {
   else if (estado.fase === "erro")
     corpo = (
       <div className="entrada">
-        <Faixas />
         <header className="entrada-topo">
           <Marca />
         </header>

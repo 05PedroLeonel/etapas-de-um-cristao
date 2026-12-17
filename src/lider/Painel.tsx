@@ -1,12 +1,13 @@
 // Painel do líder: ao vivo, respostas, membros, conteúdo e ajustes.
-import { LogOut, MessageSquareText, PencilRuler, Radio, Settings, Users } from "lucide-react";
+import { Crown, MessageSquareText, PencilRuler, Radio, Settings, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import * as A from "../lib/armazenamento";
 import { ROTULOS_CURTOS, type Resultado } from "../lib/pontos";
 import { Confirmar, useAvisar } from "../ui/comum";
 import { useConteudo, useMembros, useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar, vibrar } from "../ui/efeitos";
-import { Marca, StatusConexao } from "../ui/marca";
+import { BarraAbas, Topo, TituloTela } from "../ui/casca";
+import { StatusConexao } from "../ui/marca";
 import { Ajustes } from "./Ajustes";
 import { AoVivo } from "./AoVivo";
 import { EditorConteudo } from "./EditorConteudo";
@@ -15,13 +16,13 @@ import { Respostas } from "./Respostas";
 
 export type Aba = "aovivo" | "respostas" | "membros" | "conteudo" | "ajustes";
 
-const ABAS: Array<{ id: Aba; rotulo: string; icone: ReactNode }> = [
-  { id: "aovivo", rotulo: "Ao vivo", icone: <Radio size={18} /> },
-  { id: "respostas", rotulo: "Respostas", icone: <MessageSquareText size={18} /> },
-  { id: "membros", rotulo: "Membros", icone: <Users size={18} /> },
-  { id: "conteudo", rotulo: "Conteúdo", icone: <PencilRuler size={18} /> },
-  { id: "ajustes", rotulo: "Ajustes", icone: <Settings size={18} /> },
-];
+const ABAS = [
+  { id: "aovivo", nome: "Ao vivo", icone: Radio, titulo: "Ao vivo" },
+  { id: "respostas", nome: "Respostas", icone: MessageSquareText, titulo: "Respostas" },
+  { id: "membros", nome: "Membros", icone: Users, titulo: "Membros" },
+  { id: "conteudo", nome: "Conteúdo", icone: PencilRuler, titulo: "Conteúdo" },
+  { id: "ajustes", nome: "Ajustes", icone: Settings, titulo: "Ajustes" },
+] as const satisfies ReadonlyArray<{ id: Aba; nome: string; icone: unknown; titulo: string }>;
 
 export function Painel() {
   const m = useMotor();
@@ -77,32 +78,31 @@ export function Painel() {
   else if (aba === "conteudo") corpo = <EditorConteudo />;
   else corpo = <Ajustes pedirSaida={() => setSair(true)} />;
 
+  const titulo = ABAS.find((a) => a.id === aba)?.titulo ?? "Painel";
   return (
-    <div className="painel">
-      <header className="painel-topo">
-        <Marca pequena />
-        <div className="painel-marca">
-          <strong>Painel do líder</strong>
-          <span>
-            {nomeCelula}
-            {detalhe ? ` · ${detalhe}` : ""} · {membros.length} {membros.length === 1 ? "membro" : "membros"} · {online}{" "}
-            online
+    <div className="casca painel">
+      <Topo nome={nomeCelula} aoNome={() => trocarAba("aovivo")}>
+        <StatusConexao compacto />
+        <span className="topo-selo">Líder</span>
+        <button type="button" className="topo-perfil" onClick={() => trocarAba("ajustes")} aria-label="Ajustes do líder" title="Ajustes">
+          <span className="avatar-icone">
+            <Crown size={17} aria-hidden />
           </span>
-        </div>
-        <StatusConexao />
-        <button className="botao fantasma pequeno" onClick={() => setSair(true)} aria-label="Sair do modo líder">
-          <LogOut size={16} /> <span className="some-celular">Sair</span>
         </button>
-      </header>
-      <nav className="abas" role="tablist" aria-label="Abas do painel">
-        {ABAS.map((a) => (
-          <button key={a.id} role="tab" aria-selected={aba === a.id} className={aba === a.id ? "ativa" : ""} onClick={() => trocarAba(a.id)}>
-            {a.icone}
-            <span>{a.rotulo}</span>
-          </button>
-        ))}
-      </nav>
-      <main className="painel-corpo">{corpo}</main>
+      </Topo>
+      <main className="painel-corpo">
+        <TituloTela
+          titulo={titulo}
+          subtitulo={
+            <>
+              {nomeCelula}
+              {detalhe ? ` · ${detalhe}` : ""} · {membros.length} {membros.length === 1 ? "membro" : "membros"} · {online} online
+            </>
+          }
+        />
+        {corpo}
+      </main>
+      <BarraAbas<Aba> abas={[...ABAS]} ativa={aba} aoTrocar={trocarAba} />
       <MembroFolha pid={membro} aoFechar={() => setMembro(null)} />
       <Confirmar
         aberto={sair}

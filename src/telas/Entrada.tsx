@@ -5,17 +5,21 @@ import { useEffect, useState } from "react";
 import { CORES_PERSONAGEM, estilo, Modal, Personagem } from "../ui/comum";
 import { useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
-import { Faixas, Marca, StatusConexao } from "../ui/marca";
+import { Topo, TituloTela } from "../ui/casca";
+import { StatusConexao } from "../ui/marca";
 import { irParaInicio } from "../ui/navegacao";
 import { CamposSenhaLider, useSenhaLider } from "../ui/senhaLider";
 import { Sobre } from "./Sobre";
 
 export function Titulo() {
   return (
-    <div className="titulo-hero">
-      <h1>Etapas de um Cristão</h1>
-      <p>Ser cristão nos detalhes.</p>
-    </div>
+    <section className="entrada-heroi">
+      <h1>Ser cristão nos detalhes</h1>
+      <p>
+        A jornada do discípulo em 6 etapas. Cada um responde no próprio celular e o líder acompanha todos, ao vivo,
+        no encontro da célula.
+      </p>
+    </section>
   );
 }
 
@@ -25,36 +29,32 @@ export function Entrada() {
   const [sobre, setSobre] = useState(false);
   const { nome, detalhe } = useSala();
   return (
-    <div className="entrada">
-      <Faixas />
-      <header className="entrada-topo">
-        <Marca />
-        <button className="botao contorno pequeno" onClick={() => setSenhaAberta(true)}>
-          <KeyRound size={16} /> Sou líder
+    <div className="casca">
+      <Topo nome={nome}>
+        <StatusConexao compacto />
+        <button type="button" className="topo-botao" onClick={() => setSenhaAberta(true)}>
+          <KeyRound size={16} aria-hidden /> Sou líder
         </button>
-      </header>
-      <main className="entrada-conteudo">
-        <Titulo />
-        <div className="selo-sala">
-          <small>SALA</small>
-          <strong>{nome}</strong>
-          {detalhe && <span>{detalhe}</span>}
-        </div>
+      </Topo>
+      <main className="jogo-corpo">
+        <TituloTela
+          titulo={passo === "criar" ? "Entrar na sala" : "Continuar no novo celular"}
+          subtitulo={detalhe ? `${nome} · ${detalhe}` : nome}
+        />
         {passo === "criar" ? (
           <CriarJogador recuperar={() => setPasso("recuperar")} />
         ) : (
           <Recuperar voltar={() => setPasso("criar")} />
         )}
+        <div className="entrada-links">
+          <button className="link" onClick={irParaInicio}>
+            Não é a sua sala? Trocar de sala
+          </button>
+          <button className="link" onClick={() => setSobre(true)}>
+            Sobre e privacidade
+          </button>
+        </div>
       </main>
-      <footer className="entrada-rodape">
-        <StatusConexao />
-        <button className="link" onClick={irParaInicio}>
-          Não é a sua sala? Trocar de sala
-        </button>
-        <button className="link" onClick={() => setSobre(true)}>
-          Sobre e privacidade
-        </button>
-      </footer>
       <LoginLider aberto={senhaAberta} aoFechar={() => setSenhaAberta(false)} />
       <Sobre aberto={sobre} aoFechar={() => setSobre(false)} />
     </div>
@@ -180,7 +180,6 @@ function Recuperar({ voltar }: { voltar: () => void }) {
         });
       }}
     >
-      <h2>Continuar no novo celular</h2>
       <p className="dica">
         No celular antigo, toque no seu personagem (no alto da tela) e copie o <strong>código de recuperação</strong>.
         Depois cole aqui.

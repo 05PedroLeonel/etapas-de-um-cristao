@@ -8,7 +8,18 @@ import type { VisaoMembro } from "../lib/visao";
 import { Confirmar, CORES_PERSONAGEM, dataCurta, estilo, Folha, Personagem, useAvisar } from "../ui/comum";
 import { useMotor } from "../ui/contexto";
 import { prefs, salvarPrefs, tocar } from "../ui/efeitos";
+import { TituloTela } from "../ui/casca";
 import { irParaInicio } from "../ui/navegacao";
+
+/** Perfil como tela (aba "Perfil" do membro). */
+export function TelaPerfil({ visao, conteudo, abrirSobre }: { visao: VisaoMembro; conteudo: Conteudo; abrirSobre: () => void }) {
+  return (
+    <div className="tela-perfil">
+      <TituloTela titulo="Meu perfil" subtitulo="Seu personagem, seus pontos e este celular" />
+      <MeuPerfil aberto comoTela aoFechar={() => undefined} visao={visao} conteudo={conteudo} abrirSobre={abrirSobre} />
+    </div>
+  );
+}
 
 export function MeuPerfil({
   aberto,
@@ -16,12 +27,15 @@ export function MeuPerfil({
   visao,
   conteudo,
   abrirSobre,
+  comoTela,
 }: {
   aberto: boolean;
   aoFechar: () => void;
   visao: VisaoMembro;
   conteudo: Conteudo;
   abrirSobre: () => void;
+  /** sem a folha: o conteúdo vai direto na tela */
+  comoTela?: boolean;
 }) {
   const m = useMotor();
   const avisar = useAvisar();
@@ -41,9 +55,9 @@ export function MeuPerfil({
   const mudou = (limpo !== visao.nome && limpo.length >= 2) || cor !== visao.cor;
   const codigo = m.codigoRecuperacao() ?? "";
 
-  return (
-    <Folha aberta={aberto} aoFechar={aoFechar} titulo="Meu perfil">
-      <div className="perfil">
+  const corpo = (
+    <>
+      <div className={`perfil${comoTela ? " perfil-tela" : ""}`}>
         <div className="perfil-topo">
           <Personagem nome={limpo || visao.nome} cor={cor} tamanho={72} />
           <div>
@@ -175,6 +189,12 @@ export function MeuPerfil({
         }}
         aoCancelar={() => setTrocar(false)}
       />
+    </>
+  );
+  if (comoTela) return corpo;
+  return (
+    <Folha aberta={aberto} aoFechar={aoFechar} titulo="Meu perfil">
+      {corpo}
     </Folha>
   );
 }

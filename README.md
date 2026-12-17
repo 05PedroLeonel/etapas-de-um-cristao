@@ -13,6 +13,16 @@ transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do co
 5. **Liderando**: responsabilidade espiritual e influência pelo exemplo.
 6. **Multiplicando**: compartilhar a fé, ajudar outros a crescer e formar novos discípulos.
 
+## Navegação
+
+O visual e a navegação são os mesmos da **Gestão da Célula**: fundo claro, azul-marinho e destaque em amarelo.
+
+- **Topo azul-marinho**: a seta **‹** volta para a página inicial do site; o **nome da sala** volta para o início
+  da sala; no canto ficam a conexão, os pontos e o **perfil** (no painel, o selo "Líder" e a coroa para Ajustes).
+- **Abas embaixo**: o membro tem **Caminho**, **Minha etapa** e **Perfil**; o líder tem **Ao vivo**,
+  **Respostas**, **Membros**, **Conteúdo** e **Ajustes**.
+- O botão voltar do celular também funciona dentro da sala.
+
 ## Como funciona
 
 **Salas**
@@ -155,13 +165,14 @@ O comando mostra o token do link. **Não** coloque o token no repositório: ele 
 
 ## Licença
 
-MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC). Visual inspirado na identidade da Central.
+MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC).
 
 ## Página inicial
 
-Três opções: **Entrar como membro** (abre a célula padrão, definida em `src/lib/padrao.ts`; o personagem já criado
-neste celular volta sozinho), **Entrar em sala** (sala fechada de outra célula) e **Criar sala**. As salas já usadas
-neste celular aparecem numa lista logo abaixo. No alto fica o **Sou líder**, que abre o painel da célula padrão.
+Explica o projeto e traz três opções: **Entrar como membro** (abre a célula padrão, definida em `src/lib/padrao.ts`;
+o personagem já criado neste celular volta sozinho), **Entrar em sala** (sala fechada de outra célula) e **Criar sala**.
+As salas já usadas neste celular aparecem primeiro, em "Suas salas neste celular". No alto fica o **Sou líder**, que
+abre o painel da célula padrão.
 
 **Só líderes criam sala.** Antes do formulário, o site pede uma senha de líder (as mesmas do Sou líder da célula padrão)
 e confere nos cofres dela, no próprio aparelho (`src/lib/lideres.ts`), sem gravar nada. Depois o líder preenche o nome

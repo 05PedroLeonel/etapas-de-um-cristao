@@ -303,7 +303,7 @@ export function montarVisao(pid: string, d: DocsDoMembro, cfg: Doc | undefined, 
   return {
     pid,
     nome: perfil?.nome ?? "Jogador",
-    cor: perfil?.cor ?? "#00E067",
+    cor: perfil?.cor ?? "#0B1F4A",
     criadoEm: perfil?.criadoEm ?? 0,
     etapaId: etapa?.id ?? null,
     etapaDesde: escolha?.t,

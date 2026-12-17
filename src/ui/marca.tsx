@@ -1,28 +1,25 @@
-// Identidade visual no estilo da Central: fundo preto com textura de pontos, faixas diagonais
-// pretas e duas faixas verdes. Também o selo "Ao vivo" da conexão com os relays.
+// Identidade visual (no jeito da Gestão da Célula): o ícone dos degraus, a marca com o nome e o sinal
+// de conexão com os relays.
 import { Wifi, WifiOff } from "lucide-react";
 import { useMotor, useVersao } from "./contexto";
 
-/** Fundo decorativo com faixas diagonais (vai atrás do conteúdo, sem interação). */
-export function Faixas({ compacto }: { compacto?: boolean }) {
+/** Ícone do site: três degraus subindo (as etapas), no quadrado azul-marinho. */
+export function IconeMarca({ tamanho = 40 }: { tamanho?: number }) {
   return (
-    <div className={`faixas ${compacto ? "compacto" : ""}`} aria-hidden="true">
-      <span className="faixa preta f1" />
-      <span className="faixa preta f2" />
-      <span className="faixa preta f3" />
-      <span className="faixa preta f4" />
-      <span className="faixa preta f5" />
-      <span className="faixa verde v1" />
-      <span className="faixa verde v2" />
-    </div>
+    <svg viewBox="0 0 64 64" width={tamanho} height={tamanho} aria-hidden className="icone-marca">
+      <rect width="64" height="64" rx="16" fill="#0b1f4a" />
+      <rect x="12" y="38" width="12" height="14" rx="3" fill="#fff" />
+      <rect x="26" y="28" width="12" height="24" rx="3" fill="#ffb648" />
+      <rect x="40" y="16" width="12" height="36" rx="3" fill="#ffb648" />
+    </svg>
   );
 }
 
 export function Marca({ pequena }: { pequena?: boolean }) {
   return (
     <span className={`marca ${pequena ? "pequena" : ""}`} aria-label="Etapas de um Cristão">
-      <span className="marca-ponto" aria-hidden="true" />
-      etapas
+      <IconeMarca tamanho={pequena ? 30 : 40} />
+      <span>Etapas de um Cristão</span>
     </span>
   );
 }
@@ -38,7 +35,7 @@ export function StatusConexao({ compacto }: { compacto?: boolean }) {
         className={`status-conexao compacto ${ok ? "ok" : "off"}`}
         role="img"
         aria-label={ok ? "Ao vivo" : "Conectando"}
-        title={ok ? `Ao vivo (${conectados} de ${total} relays)` : "Conectando…"}
+        title={ok ? `Ao vivo (${conectados} de ${total} relays)` : "Sem conexão: o que você fizer é enviado quando voltar"}
       />
     );
   return (

@@ -1,5 +1,5 @@
 // Casca do membro: barra de cima, caminho (página inicial) e a etapa pergunta por pergunta.
-import { LoaderCircle, UserX } from "lucide-react";
+import { BookOpenCheck, LoaderCircle, Route, UserRound, UserX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as Acoes from "../lib/acoes";
 import { Personagem, useAvisar } from "../ui/comum";
@@ -15,14 +15,16 @@ import {
   useZeramentos,
 } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
-import { Marca, StatusConexao } from "../ui/marca";
+import { BarraAbas, Topo, TituloTela } from "../ui/casca";
+import { StatusConexao } from "../ui/marca";
 import { useNav } from "../ui/nav";
 import { Caminho } from "./Caminho";
 import { TelaEtapa } from "./Etapa";
-import { MeuPerfil } from "./MeuPerfil";
+import { TelaPerfil } from "./MeuPerfil";
 import { Sobre } from "./Sobre";
 
-type Tela = { t: "caminho" } | { t: "etapa" };
+type Tela = { t: "caminho" } | { t: "etapa" } | { t: "perfil" };
+type AbaMembro = Tela["t"];
 
 export function Jogo() {
   const m = useMotor();
@@ -36,7 +38,6 @@ export function Jogo() {
   const { nome: nomeSala } = useSala();
   const nav = useNav<Tela>({ t: "caminho" });
   const avisar = useAvisar();
-  const [perfil, setPerfil] = useState(false);
   const [sobre, setSobre] = useState(false);
   const [removido, setRemovido] = useState(false);
   const rodada = useRef(z.respostas ?? 0);
@@ -95,45 +96,62 @@ export function Jogo() {
 
   const online = (id: string) => m.estaOnline(id);
   const etapa = visao.etapaId ? conteudo.etapa.get(visao.etapaId) : undefined;
-  const naEtapa = nav.atual.t === "etapa" && etapa;
+  const aba: AbaMembro = nav.atual.t;
 
   const abrirEtapa = (etapaId: string) => {
     if (etapaId !== visao.etapaId) Acoes.escolherEtapa(m, etapaId);
     if (nav.atual.t !== "etapa") nav.ir({ t: "etapa" });
   };
+  const irAba = (t: AbaMembro) => {
+    tocar("toque");
+    if (t === nav.atual.t) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (t === "caminho") nav.inicio();
+    else if (nav.profundidade > 1) nav.trocar({ t } as Tela);
+    else nav.ir({ t } as Tela);
+  };
+
+  let corpo;
+  if (aba === "etapa")
+    corpo = etapa ? (
+      <TelaEtapa visao={visao} etapa={etapa} membros={membros} liberadas={liberadas} online={online} voltar={() => irAba("caminho")} />
+    ) : (
+      <div className="tela-vazia">
+        <TituloTela titulo="Minha etapa" subtitulo="Você ainda não escolheu uma etapa" />
+        <div className="vazio">
+          <strong>Escolha uma etapa no caminho</strong>
+          <p>Toque na etapa em que você acha que está. As perguntas dela aparecem aqui.</p>
+          <button className="botao primario" onClick={() => irAba("caminho")}>
+            Ver o caminho
+          </button>
+        </div>
+      </div>
+    );
+  else if (aba === "perfil") corpo = <TelaPerfil visao={visao} conteudo={conteudo} abrirSobre={() => setSobre(true)} />;
+  else corpo = <Caminho visao={visao} membros={membros} conteudo={conteudo} online={online} abrirEtapa={abrirEtapa} sala={nomeSala} />;
 
   return (
-    <div className="jogo">
-      <header className="barra-jogador">
-        <Marca pequena />
+    <div className="casca">
+      <Topo nome={nomeSala} aoNome={() => irAba("caminho")}>
         <StatusConexao compacto />
         <span className="pontos-pilula" title="Seus pontos">
           <b>{visao.pontos}</b> pts
         </span>
-        <button className="botao-perfil" onClick={() => setPerfil(true)} aria-label="Meu perfil">
-          <Personagem nome={visao.nome} cor={visao.cor} tamanho={32} />
+        <button type="button" className="topo-perfil" onClick={() => irAba("perfil")} aria-label="Meu perfil" title="Meu perfil">
+          <Personagem nome={visao.nome} cor={visao.cor} tamanho={30} />
         </button>
-      </header>
-      <main className="jogo-corpo">
-        {naEtapa ? (
-          <TelaEtapa
-            visao={visao}
-            etapa={etapa}
-            membros={membros}
-            liberadas={liberadas}
-            online={online}
-            voltar={nav.voltar}
-          />
-        ) : (
-          <Caminho visao={visao} membros={membros} conteudo={conteudo} online={online} abrirEtapa={abrirEtapa} sala={nomeSala} />
-        )}
-      </main>
-      <MeuPerfil
-        aberto={perfil}
-        aoFechar={() => setPerfil(false)}
-        visao={visao}
-        conteudo={conteudo}
-        abrirSobre={() => setSobre(true)}
+      </Topo>
+      <main className="jogo-corpo">{corpo}</main>
+      <BarraAbas<AbaMembro>
+        abas={[
+          { id: "caminho", nome: "Caminho", icone: Route },
+          { id: "etapa", nome: "Minha etapa", icone: BookOpenCheck, aviso: !!etapa && !!visao.posicao && !visao.posicao.concluida },
+          { id: "perfil", nome: "Perfil", icone: UserRound },
+        ]}
+        ativa={aba}
+        aoTrocar={irAba}
       />
       <Sobre aberto={sobre} aoFechar={() => setSobre(false)} />
     </div>
