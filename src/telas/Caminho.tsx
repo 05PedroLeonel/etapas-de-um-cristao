@@ -1,4 +1,4 @@
-// Página inicial do membro: um caminho simples com as 6 etapas, de cima para baixo.
+// Página inicial do membro: um caminho simples com as etapas da sala, de cima para baixo.
 // Cada personagem aparece na etapa (o "lugar") que a pessoa escolheu.
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { useState } from "react";

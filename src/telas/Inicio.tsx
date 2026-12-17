@@ -35,12 +35,46 @@ import { CamposSala } from "../ui/camposSala";
 import { Modal } from "../ui/comum";
 import { tocar, vibrar } from "../ui/efeitos";
 import { Marca } from "../ui/marca";
+import { MenuSite, type DuvidaMenu } from "../ui/menuSite";
 import { celulaPadrao, irParaSala, relays } from "../ui/navegacao";
 import { CamposSenhaLider, useSenhaLider } from "../ui/senhaLider";
 import { Titulo } from "./Entrada";
 import { Sobre } from "./Sobre";
 
 const VAZIA: IdentidadeSala = { celula: "", setor: "", unidade: "" };
+
+/** Menu: como funciona para o membro. */
+const COMO_FUNCIONA = [
+  "Entre na sala da sua célula pelo QR Code que o líder mostrar, ou em Entrar em sala, com o nome da célula e a senha.",
+  "Coloque o seu nome e escolha a cor do seu personagem.",
+  "Escolha a etapa e responda as perguntas no celular, uma de cada vez.",
+  "O líder acompanha ao vivo, envia as respostas e marca quem acertou. Cada acerto vale pontos.",
+];
+
+/** Menu: dúvidas. */
+const DUVIDAS: DuvidaMenu[] = [
+  { p: "Preciso de cadastro ou e-mail?", r: "Não. Você só coloca o seu nome e entra com o QR Code ou com o nome e a senha da sala." },
+  {
+    p: "Quem vê as minhas respostas?",
+    r: "Só você e os líderes da sala. Os outros veem o seu nome, o seu personagem e em que etapa você está.",
+  },
+  {
+    p: "Como entro na sala da minha célula?",
+    r: "Pelo QR Code que o líder mostrar, ou em Entrar em sala, com o nome da célula e a senha que o líder passou.",
+  },
+  {
+    p: "Posso usar o celular de outra pessoa?",
+    r: "Pode. Ao entrar, desmarque “Lembrar neste celular”: nada fica salvo quando você fechar o site.",
+  },
+  {
+    p: "Quero experimentar antes",
+    r: "Toque em Testar como membro, na página inicial. É uma sala de teste, aberta para todo mundo.",
+  },
+  {
+    p: "Sou líder: como crio a sala da minha célula?",
+    r: "Em Criar sala, com a senha de líder que você recebeu. Você escolhe o nome da célula, a senha dos membros e a senha de líder da sala, e monta as etapas e as perguntas do jeito da sua célula.",
+  },
+];
 
 /** Confere a senha nos cofres da sala de teste (as senhas de líder que liberam o "Criar sala"). Não grava nada. */
 async function conferirNaPadrao(senha: string): Promise<{ celula: Celula | null; r: ResultadoLider }> {
@@ -59,11 +93,21 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
 
   return (
     <div className="entrada">
-      <header className="entrada-topo">
-        <Marca />
+      <header className="entrada-topo cabecalho-site">
+        <div className="cabecalho-esquerda">
+          <MenuSite
+            atual="discipulado"
+            nome="Discipulado Interativo"
+            aoSouLider={() => setLider(true)}
+            aoSobre={() => setSobre(true)}
+            comoFunciona={COMO_FUNCIONA}
+            duvidas={DUVIDAS}
+          />
+          <Marca />
+        </div>
         {padrao && (
-          <button className="botao contorno pequeno" onClick={() => setLider(true)}>
-            <KeyRound size={16} /> Sou líder
+          <button type="button" className="botao-sou-lider" onClick={() => setLider(true)}>
+            <KeyRound size={16} aria-hidden /> Sou líder
           </button>
         )}
       </header>
@@ -108,7 +152,7 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
 
 function Recursos() {
   const itens = [
-    { icone: Route, titulo: "O caminho em 6 etapas", texto: "Conhecendo, Aprendendo, Sendo formado, Servindo, Liderando e Multiplicando." },
+    { icone: Route, titulo: "Etapas do seu jeito", texto: "O líder monta as etapas, as partes e as perguntas do jeito da célula." },
     { icone: MessageCircleQuestion, titulo: "Perguntas no celular", texto: "Reflexão, alternativas e resposta livre. Cada acerto vale pontos." },
     { icone: Radio, titulo: "O líder acompanha ao vivo", texto: "Vê quem está em cada pergunta, envia as respostas e marca os acertos." },
     { icone: Lock, titulo: "Sala fechada da célula", texto: "Cada célula tem a sua sala, com senha. Uma não vê a outra." },

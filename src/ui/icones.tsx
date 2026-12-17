@@ -1,4 +1,4 @@
-// Ícones em SVG. As 6 etapas têm desenho próprio; as partes de cada etapa usam o Lucide.
+// Ícones em SVG. As etapas têm desenho próprio (o líder escolhe); as partes de cada etapa usam o Lucide.
 import {
   Anchor,
   BatteryCharging,

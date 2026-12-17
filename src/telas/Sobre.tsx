@@ -7,9 +7,8 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
       <div className="texto-longo">
         <h2>Como funciona</h2>
         <p>
-          <strong>Etapas de um Cristão</strong> é um apoio para o discipulado na célula. Ser cristão não se resume a
-          frequentar a igreja ou conhecer histórias bíblicas: envolve transformação e uma vida que reflete Cristo nos
-          detalhes.
+          <strong>Discipulado Interativo</strong> deixa o discipulado na célula mais interativo. O líder monta as etapas e
+          as perguntas do jeito da célula, e cada um responde no próprio celular.
         </p>
         <ol>
           <li>
@@ -27,8 +26,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
             livre o líder marca quem acertou. Acertou, ganhou pontos. Aí você segue para a próxima.
           </li>
           <li>
-            No fim da etapa vem a pergunta final: se a sua vida hoje está de acordo com cada um daqueles pontos. A
-            resposta dá pontos.
+            No fim da etapa pode ter uma pergunta final, que também dá pontos.
           </li>
         </ol>
         <p>

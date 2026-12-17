@@ -1,17 +1,18 @@
-# Etapas de um Cristão
+# Discipulado Interativo
 
-**Ser cristão nos detalhes.** Um apoio para deixar o discipulado na célula mais interativo, cada pessoa no próprio
-celular. Não é para "passar de fase": é para conversar.
+Um apoio para deixar o discipulado na célula mais interativo, cada pessoa no próprio celular. O líder monta as
+etapas, as partes e as perguntas do jeito da célula (o tema é de quem cria a sala); cada um responde no celular e o
+líder acompanha todos ao vivo. Não é para "passar de fase": é para conversar.
 
-Ser cristão não se resume a frequentar a igreja, participar da célula ou conhecer histórias bíblicas. Envolve
-transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do cotidiano. A jornada tem 6 etapas:
+O site é geral, para qualquer célula. Toda sala nova começa com um conteúdo de exemplo (veja **Conteúdo inicial**),
+que o líder muda à vontade em **Conteúdo**.
 
-1. **Conhecendo**: conhecer Jesus, entender o Evangelho e começar um relacionamento com Deus.
-2. **Aprendendo**: aprender a Palavra e firmar fundamentos bíblicos.
-3. **Sendo formado**: deixar Deus transformar caráter, atitudes, pensamentos e escolhas.
-4. **Servindo**: serviço cristão, igreja, comunhão e compromisso com o próximo.
-5. **Liderando**: responsabilidade espiritual e influência pelo exemplo.
-6. **Multiplicando**: compartilhar a fé, ajudar outros a crescer e formar novos discípulos.
+## Cabeçalho e menu
+
+Na página inicial, o cabeçalho é igual em todos os sites: **menu (três linhas)** e o **nome do site** de um lado,
+**Sou líder** no outro canto. O menu tem **Sou líder**, **Área interativa** (uma pasta com todos os sites, para
+navegar entre eles: `src/lib/sites.ts`), **Como funciona para o membro**, **Dúvidas** e **Sobre e privacidade**.
+Site novo: um item a mais em `src/lib/sites.ts`, em cada um dos sites.
 
 ## Navegação
 
@@ -38,7 +39,7 @@ A navegação é a mesma da **Gestão da Célula**. O visual continua no estilo 
 **Membro**
 
 1. Entra na sala, coloca o nome e escolhe a cor do personagem (sem e-mail).
-2. Na página inicial vê **o caminho** com as 6 etapas, cada personagem parado na etapa que a pessoa escolheu.
+2. Na página inicial vê **o caminho** com as etapas da sala, cada personagem parado na etapa que a pessoa escolheu.
    Toca na etapa em que acha que está.
 3. As perguntas aparecem **uma de cada vez**, de três tipos (como na Célula da Visão):
    - **Reflexão**: a pessoa lê em voz alta e responde na conversa.
@@ -47,9 +48,8 @@ A navegação é a mesma da **Gestão da Célula**. O visual continua no estilo 
 4. O líder **envia a resposta** e ela aparece na hora no celular. Nas alternativas o site mostra a certa e corrige;
    na resposta livre o líder marca quem acertou. Cada acerto vale **pontos** (10 nas perguntas do conteúdo inicial,
    ajustável por pergunta). Aí a pessoa segue para a próxima.
-5. No fim da etapa vem a **pergunta final**: "Sua vida hoje é condizente com o que o cristão precisa ser em cada um
-   desses pontos?" (Sim, 80% ou mais / Metade / Menos que a metade). A resposta dá **pontos** (30 / 20 / 10 por
-   padrão, ajustável) e vale uma vez por rodada.
+5. No fim da etapa pode vir uma **pergunta final** (no conteúdo inicial: Sim, 80% ou mais / Metade / Menos que a
+   metade). A resposta dá **pontos** (30 / 20 / 10 por padrão, ajustável) e vale uma vez por rodada.
 
 **Líder**
 
@@ -64,7 +64,7 @@ A navegação é a mesma da **Gestão da Célula**. O visual continua no estilo 
 - **Membros**, **Conteúdo** (editar etapas, partes e perguntas: tipo, alternativas, a certa e os pontos) e
   **Ajustes** (link e QR, pontos, senhas, perguntas do projeto, zerar, backup).
 
-**Conteúdo inicial** (`src/lib/semente.ts`): 6 etapas, 25 partes e 77 perguntas (23 de reflexão, 28 de alternativas
+**Conteúdo inicial** (`src/lib/semente.ts`, um exemplo que cada sala muda à vontade): 6 etapas, 25 partes e 77 perguntas (23 de reflexão, 28 de alternativas
 e 26 de resposta livre), com as respostas prontas para os líderes. Toda sala nova começa com ele. Salas criadas antes
 de uma mudança continuam com as perguntas antigas até um líder tocar em **Ajustes › Perguntas do projeto ›
 Atualizar perguntas desta sala** (o site não consegue mudar o conteúdo de uma sala sozinho).

@@ -32,9 +32,9 @@ export function IconeMarca({ tamanho = 40 }: { tamanho?: number }) {
 
 export function Marca({ pequena }: { pequena?: boolean }) {
   return (
-    <span className={`marca ${pequena ? "pequena" : ""}`} aria-label="Etapas de um Cristão">
+    <span className={`marca ${pequena ? "pequena" : ""}`}>
       <span className="marca-ponto" aria-hidden="true" />
-      etapas
+      Discipulado Interativo
     </span>
   );
 }

@@ -156,7 +156,7 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
     void navigator.clipboard?.writeText(link).then(() => avisar({ texto: "Link copiado!", tipo: "ok" }));
   const compartilhar = () => {
     if (navigator.share)
-      void navigator.share({ title: "Etapas de um Cristão", text: "Entre no discipulado da nossa célula:", url: link }).catch(() => {});
+      void navigator.share({ title: "Discipulado Interativo", text: "Entre no discipulado da nossa célula:", url: link }).catch(() => {});
     else copiar();
   };
 

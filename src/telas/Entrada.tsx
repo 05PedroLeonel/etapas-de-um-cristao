@@ -16,11 +16,11 @@ export function Titulo() {
     <section className="hero-caminho entrada-heroi">
       <Faixas compacto />
       <div className="hero-caminho-conteudo">
-        <small>SER CRISTÃO NOS DETALHES</small>
-        <h1>Etapas de um Cristão</h1>
+        <small>PERGUNTAS E RESPOSTAS AO VIVO</small>
+        <h1>Discipulado Interativo</h1>
         <p>
-          A jornada do discípulo em 6 etapas. Cada um responde no próprio celular e o líder acompanha todos, ao vivo,
-          no encontro da célula.
+          O líder monta as etapas e as perguntas do jeito da célula. Cada um responde no próprio celular e o líder
+          acompanha todos, ao vivo, no encontro.
         </p>
       </div>
     </section>
