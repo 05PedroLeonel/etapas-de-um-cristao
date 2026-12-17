@@ -28,11 +28,11 @@ A navegação é a mesma da **Gestão da Célula**. O visual continua no estilo 
 **Salas**
 
 - Cada célula tem a sua **sala fechada**. Salas não se misturam: cada uma tem chave e tópicos próprios.
-- Um líder cria a sala no início do site com o **nome da célula** (e, se tiver, **setor** e **unidade**), uma
-  **senha da sala** (para todos entrarem) e uma **senha de líder** (para o painel).
-- Os membros entram pelo **link** da sala ou digitando os mesmos nomes e a senha. Ao entrar escolhem se o celular
-  deve **lembrar** a sala (fica na lista de salas salvas) ou não (nada fica salvo depois de fechar o site, bom para
-  celular emprestado). Dá para trocar de sala pelo perfil.
+- Um líder com senha cria a sala no início do site com o **nome da célula** (e, se tiver, **setor** e **unidade**),
+  uma **senha da sala** (para todos entrarem) e uma **senha de líder da sala** (para o painel, só dela).
+- **Não existe atalho para nenhuma sala.** Os membros entram pelo **QR Code** (link) da sala ou pelo **Entrar em
+  sala**, digitando os mesmos nomes e a senha. Ao entrar escolhem se o celular deve **lembrar** o personagem ou não
+  (nada fica salvo depois de fechar o site, bom para celular emprestado). Dá para trocar de sala pelo perfil.
 - Uma sala criada só com link (como a primeira célula) pode ativar a entrada por nome e senha em **Ajustes**.
 
 **Membro**
@@ -141,7 +141,8 @@ seu armazenamento).
 
 ## Criar uma célula
 
-Pelo próprio site: abra o endereço sem link de célula e toque em "Sou líder e quero criar uma célula nova".
+Pelo próprio site: abra o endereço sem link de célula e toque em **Criar sala** (precisa de uma senha de líder da
+sala de teste).
 
 Ou pelo terminal, gravando também a gênese no repositório (o site carrega a célula mesmo se os relays perderem as
 mensagens):
@@ -169,16 +170,18 @@ MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC). Visual inspirad
 
 ## Página inicial
 
-Explica o projeto e traz três opções: **Entrar como membro** (abre a célula padrão, definida em `src/lib/padrao.ts`;
-o personagem já criado neste celular volta sozinho), **Entrar em sala** (sala fechada de outra célula) e **Criar sala**.
-As salas já usadas neste celular aparecem primeiro, em "Suas salas neste celular". No alto fica o **Sou líder**, que
-abre o painel da célula padrão.
+O site é geral, para qualquer célula: o nome de cada célula aparece só dentro da sala dela. A página inicial explica o
+projeto e traz três opções: **Testar como membro** (a **sala de teste**, definida em `src/lib/padrao.ts`, aberta para
+quem quiser experimentar), **Entrar em sala** (a sala da sua célula, com nome e senha) e **Criar sala**. Não há lista
+de salas nem atalho para sala nenhuma: cada sala só se acessa pelo QR Code dela ou pelo Entrar em sala. No alto fica o
+**Sou líder**, que abre o painel da sala de teste.
 
-**Só líderes criam sala.** Antes do formulário, o site pede uma senha de líder (as mesmas do Sou líder da célula padrão)
-e confere nos cofres dela, no próprio aparelho (`src/lib/lideres.ts`), sem gravar nada. Depois o líder preenche o nome
-da célula (setor e unidade, se tiver) e a senha da sala. O painel da sala nova abre com a mesma senha de líder.
+**Só líderes com senha criam sala.** Antes do formulário, o site pede uma senha de líder da sala de teste e confere nos
+cofres dela, no próprio aparelho (`src/lib/lideres.ts`), sem gravar nada. Depois o líder preenche o nome da célula
+(setor e unidade, se tiver), a senha da sala e a **senha de líder desta sala**, que precisa ser outra: assim a senha
+que libera o "Criar sala" não abre o painel de nenhuma sala criada, e uma célula não abre o painel da outra.
 Sem servidor, isso é uma trava do site: barra o uso normal, mas não alguém que monte as mensagens à mão.
 
-Atenção: o token da célula padrão fica no código do site, então quem abrir o site consegue entrar nela. Sem a constante
-em `padrao.ts`, somem "Entrar como membro", "Sou líder" e "Criar sala" da página inicial. Para testar em localhost com
-outra célula: `?padrao=<token>`.
+O token da sala de teste fica no código do site de propósito (qualquer um entra nela para testar). Sem a constante em
+`padrao.ts`, somem "Testar como membro", "Sou líder" e "Criar sala" da página inicial. Para testar em localhost com
+outra sala: `?padrao=<token>`.

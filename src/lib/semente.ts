@@ -1,6 +1,6 @@
 // Conteúdo base do projeto: as etapas, as partes e as perguntas que toda sala nova recebe (e que o
 // botão "Atualizar perguntas desta sala", em Ajustes, coloca numa sala que já existe).
-// Veio da sala Celula Soma (dezembro de 2026), com os tipos de pergunta da Célula da Visão:
+// Veio de uma sala de célula de verdade (dezembro de 2026), com os tipos de pergunta da Célula da Visão:
 // reflexão (conversa), alternativas (o site corrige quando o líder envia a resposta) e resposta livre
 // (o líder marca quem acertou).
 //

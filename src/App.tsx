@@ -6,13 +6,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as A from "./lib/armazenamento";
 import { abrirToken, tokenDoEndereco } from "./lib/celula";
 import { Motor } from "./lib/motor";
-import { detalheDaSala, lembrarSala } from "./lib/sala";
 import { Painel } from "./lider/Painel";
 import { Entrada, Titulo } from "./telas/Entrada";
 import { Inicio } from "./telas/Inicio";
 import { Jogo } from "./telas/Jogo";
 import { ProvedorAvisos } from "./ui/comum";
-import { ProvedorMotor, useMotor, useNomeCelula, useVersao } from "./ui/contexto";
+import { ProvedorMotor, useMotor, useVersao } from "./ui/contexto";
 import { Faixas, Marca } from "./ui/marca";
 
 type Estado =
@@ -104,16 +103,8 @@ export function App() {
 function Raiz() {
   const m = useMotor();
   useVersao();
-  const nome = useNomeCelula();
-  const sala = m.sala();
-  const pronta = m.temConfiguracao();
-  const detalhe = detalheDaSala(sala ?? {});
 
-  // Guarda a sala na lista deste celular (só no modo "lembrar neste celular").
-  useEffect(() => {
-    if (pronta) lembrarSala({ id: m.celula.id, token: m.celula.token, nome: sala?.celula || nome, detalhe });
-  }, [m, pronta, nome, sala?.celula, detalhe]);
-
+  // Nenhuma sala fica numa lista de atalhos: para voltar, é pelo QR Code dela ou pelo "Entrar em sala".
   if (m.papel === "lider" && m.lider) return <Painel />;
   if (m.papel === "jogador" && m.eu) return <Jogo />;
   return <Entrada />;

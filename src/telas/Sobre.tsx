@@ -44,7 +44,11 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
             Ao entrar, você escolhe se o celular deve <strong>lembrar</strong> a sala. Se não lembrar, nada fica salvo
             depois que você fecha o site (bom para celular emprestado).
           </li>
-          <li>Dá para ter várias salas salvas no mesmo celular e trocar de sala pelo seu perfil.</li>
+          <li>
+            Não existe atalho para nenhuma sala: para entrar, é pelo QR Code (link) da sala ou pelo{" "}
+            <strong>Entrar em sala</strong>, com o nome e a senha que o líder passou. Para experimentar o site, use a{" "}
+            <strong>sala de teste</strong> da página inicial.
+          </li>
         </ul>
         <h2>Quem vê o quê</h2>
         <ul>

@@ -26,7 +26,7 @@ export function CamposSala({ ident, setIdent, foco }: { ident: IdentidadeSala; s
             value={ident.unidade}
             onChange={(e) => setIdent({ ...ident, unidade: e.target.value })}
             maxLength={50}
-            placeholder="Ex.: Boulevard"
+            placeholder="Ex.: Centro"
             autoComplete="off"
           />
         </label>
