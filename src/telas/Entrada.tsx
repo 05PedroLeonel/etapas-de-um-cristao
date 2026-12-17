@@ -6,19 +6,23 @@ import { CORES_PERSONAGEM, estilo, Modal, Personagem } from "../ui/comum";
 import { useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { Topo, TituloTela } from "../ui/casca";
-import { StatusConexao } from "../ui/marca";
+import { Faixas, StatusConexao } from "../ui/marca";
 import { irParaInicio } from "../ui/navegacao";
 import { CamposSenhaLider, useSenhaLider } from "../ui/senhaLider";
 import { Sobre } from "./Sobre";
 
 export function Titulo() {
   return (
-    <section className="entrada-heroi">
-      <h1>Ser cristão nos detalhes</h1>
-      <p>
-        A jornada do discípulo em 6 etapas. Cada um responde no próprio celular e o líder acompanha todos, ao vivo,
-        no encontro da célula.
-      </p>
+    <section className="hero-caminho entrada-heroi">
+      <Faixas compacto />
+      <div className="hero-caminho-conteudo">
+        <small>SER CRISTÃO NOS DETALHES</small>
+        <h1>Etapas de um Cristão</h1>
+        <p>
+          A jornada do discípulo em 6 etapas. Cada um responde no próprio celular e o líder acompanha todos, ao vivo,
+          no encontro da célula.
+        </p>
+      </div>
     </section>
   );
 }

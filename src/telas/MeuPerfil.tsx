@@ -5,7 +5,7 @@ import * as Acoes from "../lib/acoes";
 import type { Conteudo } from "../lib/conteudo";
 import { ROTULOS_CURTOS } from "../lib/pontos";
 import type { VisaoMembro } from "../lib/visao";
-import { Confirmar, CORES_PERSONAGEM, dataCurta, estilo, Folha, Personagem, useAvisar } from "../ui/comum";
+import { Confirmar, CORES_PERSONAGEM, corVisivel, dataCurta, estilo, Folha, Personagem, useAvisar } from "../ui/comum";
 import { useMotor } from "../ui/contexto";
 import { prefs, salvarPrefs, tocar } from "../ui/efeitos";
 import { TituloTela } from "../ui/casca";
@@ -40,19 +40,19 @@ export function MeuPerfil({
   const m = useMotor();
   const avisar = useAvisar();
   const [nome, setNome] = useState(visao.nome);
-  const [cor, setCor] = useState(visao.cor);
+  const [cor, setCor] = useState(corVisivel(visao.cor));
   const [som, setSom] = useState(prefs().som);
   const [mostrarCodigo, setMostrarCodigo] = useState(false);
   const [trocar, setTrocar] = useState(false);
   useEffect(() => {
     if (aberto) {
       setNome(visao.nome);
-      setCor(visao.cor);
+      setCor(corVisivel(visao.cor));
       setMostrarCodigo(false);
     }
   }, [aberto, visao.nome, visao.cor]);
   const limpo = nome.replace(/\s+/g, " ").trim();
-  const mudou = (limpo !== visao.nome && limpo.length >= 2) || cor !== visao.cor;
+  const mudou = (limpo !== visao.nome && limpo.length >= 2) || cor !== corVisivel(visao.cor);
   const codigo = m.codigoRecuperacao() ?? "";
 
   const corpo = (

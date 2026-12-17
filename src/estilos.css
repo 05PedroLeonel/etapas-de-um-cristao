@@ -1,35 +1,24 @@
-/* Etapas de um Cristão — visual no estilo da Central: preto, cinza e verde. Simples e direto. */
+/* Etapas de um Cristão — visual no estilo da Central, em cinza-escuro e verde suave. Navegação igual à da Gestão da Célula. */
 
 :root {
   --fonte: "Outfit Variable", "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* No visual da Gestão da Célula: papel claro, azul-marinho e um toque de sol. */
-  --verde: #0b1f4a;
-  --verde-escuro: #071636;
-  --verde-fundo: #e7ecf8;
-  --verde-brilho: rgba(27, 58, 122, 0.18);
-  --acento-2: #1b3a7a;
-  --marinho: #0b1f4a;
-  --acento-fundo: #e7ecf8;
-  --sol: #ffb648;
-  --sol-claro: #fff1d9;
-  --certo: #17784d;
-  --certo-fundo: #e1f3e9;
-  --certo-borda: #9ed3b5;
-  --fundo: #f6f4ef;
-  --superficie: #ffffff;
-  --superficie-2: #fbfaf7;
-  --superficie-3: #f1eee6;
-  --borda: #e6e1d6;
-  --borda-forte: #d3ccbd;
-  --texto: #151b2c;
-  --texto-2: #535b70;
-  --texto-3: #8a90a0;
-  --perigo: #b83232;
-  --perigo-fundo: #fce6e6;
-  --sombra: 0 1px 2px rgba(21, 27, 44, 0.05), 0 4px 14px rgba(21, 27, 44, 0.05);
-  --raio: 16px;
+  --verde: #3db876;
+  --verde-escuro: #339963;
+  --verde-fundo: rgba(61, 184, 118, 0.12);
+  --verde-brilho: rgba(61, 184, 118, 0.24);
+  --fundo: #1c1d20;
+  --superficie: #28292c;
+  --superficie-2: #2c2d30;
+  --superficie-3: #323336;
+  --borda: #36373a;
+  --borda-forte: #404144;
+  --texto: #fff;
+  --texto-2: #b3b3b3;
+  --texto-3: #8d8e92;
+  --perigo: #ff5a5a;
+  --raio: 20px;
   --abas: 64px;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 *,
@@ -73,7 +62,7 @@ button {
 
 ::selection {
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 
 :focus-visible {
@@ -102,7 +91,7 @@ button {
   text-align: center;
 }
 .erro {
-  color: var(--perigo);
+  color: #ff8080;
   font-size: 14px;
   margin: 0;
 }
@@ -128,7 +117,7 @@ button {
   animation: surgir 0.35s ease both;
 }
 .perigo-texto {
-  color: var(--perigo) !important;
+  color: #ff8080 !important;
 }
 
 /* ------------------------------------------------------------------ botões */
@@ -164,10 +153,10 @@ button {
 .botao.primario {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .botao.primario:hover:not(:disabled) {
-  background: var(--acento-2);
+  background: #51c888;
 }
 .botao.contorno {
   background: transparent;
@@ -185,12 +174,12 @@ button {
 }
 .botao.fantasma:hover:not(:disabled),
 .botao.secundario:hover:not(:disabled) {
-  border-color: var(--texto-3);
+  border-color: #505154;
 }
 .botao.perigo {
   background: var(--perigo);
   border-color: var(--perigo);
-  color: #fff;
+  color: #1c1d20;
 }
 .botao.pequeno {
   min-height: 40px;
@@ -218,7 +207,7 @@ button {
   cursor: pointer;
 }
 .botao-icone:hover {
-  border-color: var(--texto-3);
+  border-color: #505154;
 }
 .botao-icone.mini {
   width: 32px;
@@ -243,8 +232,8 @@ textarea,
 select {
   font: 16px var(--fonte);
   color: var(--texto);
-  background: #fff;
-  border: 1.5px solid var(--borda-forte);
+  background: #242528;
+  border: 1.5px solid #3b3c3f;
   border-radius: 12px;
   padding: 12px 14px;
   width: 100%;
@@ -259,7 +248,7 @@ textarea {
 }
 select {
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #888 50%), linear-gradient(135deg, #888 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, #96979b 50%), linear-gradient(135deg, #96979b 50%, transparent 50%);
   background-position:
     calc(100% - 20px) 52%,
     calc(100% - 14px) 52%;
@@ -275,7 +264,7 @@ select:focus {
 }
 input::placeholder,
 textarea::placeholder {
-  color: var(--texto-3);
+  color: #5f6063;
 }
 input[type="color"] {
   height: 48px;
@@ -309,13 +298,14 @@ input:disabled {
   height: 36px;
   border-radius: 50%;
   background: var(--c);
-  border: 3px solid var(--superficie);
-  box-shadow: 0 0 0 2px var(--borda-forte);
+  border: 3px solid #1c1d20;
+  box-shadow: 0 0 0 2px #404144;
   cursor: pointer;
   transition: box-shadow 0.15s;
 }
 .cor.ativa {
-  box-shadow: 0 0 0 2px var(--verde),
+  box-shadow:
+    0 0 0 2px var(--verde),
     0 0 0 6px var(--verde-brilho);
 }
 
@@ -353,16 +343,16 @@ input:disabled {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--texto-2);
-  border: 1px solid var(--borda-forte);
+  border: 1px solid #3d3e41;
   border-radius: 999px;
   padding: 4px 10px;
   white-space: nowrap;
-  --fundo-icone: #000;
+  --fundo-icone: #1c1d20;
 }
 .tag.verde {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .chips {
   display: flex;
@@ -376,8 +366,8 @@ input:disabled {
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--superficie-2);
-  border: 1px solid var(--borda-forte);
-  color: var(--texto);
+  border: 1px solid #3b3c3f;
+  color: #e8e8e8;
   font: 600 13px var(--fonte);
   cursor: pointer;
   --fundo-icone: var(--superficie-2);
@@ -411,7 +401,7 @@ button.chip:hover {
   gap: 8px;
   padding: 40px 20px;
   color: var(--texto-2);
-  border: 1px dashed var(--borda-forte);
+  border: 1px dashed #3b3c3f;
   border-radius: var(--raio);
 }
 .vazio strong {
@@ -431,15 +421,15 @@ button.chip:hover {
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
-  background-color: var(--superficie);
-  background-image: radial-gradient(circle, rgba(21, 27, 44, 0.11) 1px, transparent 1.4px);
+  background-color: #1c1d20;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.11) 1px, transparent 1.4px);
   background-size: 7px 7px;
 }
 .faixas::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 55%, rgba(21, 27, 44, 0.19), rgba(21, 27, 44, 0.05) 75%);
+  background: radial-gradient(ellipse at 50% 55%, rgba(28, 29, 32, 0.72), rgba(28, 29, 32, 0.2) 75%);
 }
 .faixa {
   position: absolute;
@@ -447,7 +437,7 @@ button.chip:hover {
   height: 124%;
 }
 .faixa.preta {
-  background: var(--superficie);
+  background: #1c1d20;
   width: 12%;
 }
 .faixa.f1 {
@@ -536,13 +526,13 @@ button.chip:hover {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--borda-forte);
+  border: 1px solid #3b3c3f;
   color: var(--texto-2);
   white-space: nowrap;
 }
 .status-conexao.ok {
   color: var(--verde);
-  border-color: rgba(27, 58, 122, 0.4);
+  border-color: rgba(61, 184, 118, 0.4);
 }
 .status-conexao.compacto {
   width: 10px;
@@ -550,7 +540,7 @@ button.chip:hover {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #b8bdc9;
+  background: #58595c;
   flex: none;
 }
 .status-conexao.compacto.ok {
@@ -568,7 +558,7 @@ button.chip:hover {
   letter-spacing: -0.03em;
 }
 .titulo-hero p {
-  color: var(--texto-2);
+  color: #a3a4a8;
   font-size: clamp(19px, 4.8vw, 27px);
   font-weight: 300;
   margin: 12px 0 0;
@@ -613,7 +603,7 @@ button.chip:hover {
   height: 9px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(27, 58, 122, 0.85), rgba(27, 58, 122, 0) 70%);
+  background: radial-gradient(ellipse at center, rgba(61, 184, 118, 0.85), rgba(61, 184, 118, 0) 70%);
   z-index: -1;
 }
 .personagem-online {
@@ -624,7 +614,7 @@ button.chip:hover {
   height: max(9px, calc(var(--tam) * 0.22));
   border-radius: 50%;
   background: var(--verde);
-  border: 2px solid var(--superficie);
+  border: 2px solid #1c1d20;
 }
 .personagem-feito {
   position: absolute;
@@ -634,12 +624,12 @@ button.chip:hover {
   height: 17px;
   border-radius: 50%;
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
   font-size: 10px;
   font-weight: 800;
   display: grid;
   place-items: center;
-  border: 2px solid var(--superficie);
+  border: 2px solid #1c1d20;
   line-height: 1;
 }
 .personagem-rotulo {
@@ -696,7 +686,7 @@ button.chip:hover {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: #fff;
+  background: rgba(38, 39, 42, 0.94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -741,7 +731,7 @@ button.chip:hover {
   display: inline-block;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(21, 27, 44, 0.21);
+  background: rgba(28, 29, 32, 0.8);
 }
 .salas-salvas ul {
   list-style: none;
@@ -764,7 +754,7 @@ button.chip:hover {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: #fff;
+  background: rgba(38, 39, 42, 0.94);
   border: 1px solid var(--borda);
   color: var(--texto);
   font: inherit;
@@ -822,7 +812,7 @@ button.chip:hover {
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid var(--borda);
-  background: #fff;
+  background: #242528;
   cursor: pointer;
 }
 .caixa-marcar input {
@@ -855,8 +845,8 @@ button.chip:hover {
   gap: 2px;
   padding: 10px 18px;
   border-radius: 16px;
-  border: 1px solid rgba(27, 58, 122, 0.35);
-  background: rgba(21, 27, 44, 0.16);
+  border: 1px solid rgba(61, 184, 118, 0.35);
+  background: rgba(28, 29, 32, 0.6);
   max-width: 400px;
 }
 .selo-sala small {
@@ -934,10 +924,10 @@ button.chip:hover {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: rgba(21, 27, 44, 0.22);
+  background: rgba(28, 29, 32, 0.86);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid #2c2d30;
 }
 .barra-jogador .marca {
   margin-right: auto;
@@ -986,7 +976,7 @@ button.chip:hover {
   border-radius: 24px;
   margin: 12px 0 8px;
   min-height: 220px;
-  border: 1px solid var(--borda);
+  border: 1px solid #313235;
   display: flex;
 }
 .hero-caminho-conteudo {
@@ -999,7 +989,7 @@ button.chip:hover {
   justify-content: flex-end;
   align-items: flex-start;
   gap: 10px;
-  background: linear-gradient(90deg, rgba(21, 27, 44, 0.22) 30%, rgba(21, 27, 44, 0.07));
+  background: linear-gradient(90deg, rgba(28, 29, 32, 0.88) 30%, rgba(28, 29, 32, 0.25));
 }
 .hero-caminho small {
   color: var(--verde);
@@ -1038,7 +1028,7 @@ button.chip:hover {
   top: 0;
   bottom: 0;
   width: 20px;
-  background: var(--superficie-3);
+  background: #2c2d30;
 }
 .parada::after {
   content: "";
@@ -1047,7 +1037,7 @@ button.chip:hover {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: repeating-linear-gradient(to bottom, var(--borda-forte) 0 10px, transparent 10px 20px);
+  background: repeating-linear-gradient(to bottom, #505154 0 10px, transparent 10px 20px);
 }
 .parada:first-child::before,
 .parada:first-child::after {
@@ -1065,8 +1055,8 @@ button.chip:hover {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--superficie);
-  border: 2px solid var(--borda-forte);
+  background: #1c1d20;
+  border: 2px solid #454649;
   color: var(--texto);
   display: grid;
   place-items: center;
@@ -1077,7 +1067,7 @@ button.chip:hover {
 .parada.minha .parada-marco {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
   box-shadow: 0 0 0 6px var(--verde-brilho);
 }
 .parada-cartao {
@@ -1097,7 +1087,7 @@ button.chip:hover {
   transition: border-color 0.15s;
 }
 .parada-cartao:hover {
-  border-color: var(--borda-forte);
+  border-color: #454649;
 }
 .parada.minha .parada-cartao {
   border-color: var(--verde);
@@ -1172,8 +1162,8 @@ button.chip:hover {
   min-height: 70px;
   margin: 4px -14px 0;
   padding: 12px 14px 12px;
-  border-top: 1px dashed var(--borda);
-  background: linear-gradient(to top, var(--superficie-3), rgba(241, 238, 230, 0));
+  border-top: 1px dashed #37383b;
+  background: linear-gradient(to top, #2c2d30, rgba(44, 45, 48, 0));
 }
 .parada-vazia {
   color: var(--texto-3);
@@ -1304,7 +1294,7 @@ button.chip:hover {
   right: 0;
   height: 3px;
   margin-top: -1.5px;
-  background: var(--borda-forte);
+  background: #37383b;
 }
 .trilha-coluna:first-child .trilha-marco::before {
   left: 50%;
@@ -1321,12 +1311,12 @@ button.chip:hover {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--superficie-2);
-  border: 2px solid var(--borda-forte);
+  background: #2a2b2e;
+  border: 2px solid #414245;
   display: grid;
   place-items: center;
   color: var(--texto-2);
-  --fundo-icone: #141414;
+  --fundo-icone: #2a2b2e;
 }
 .trilha-coluna.atual .trilha-bola {
   border-color: var(--verde);
@@ -1336,11 +1326,11 @@ button.chip:hover {
 .trilha-coluna.feito .trilha-bola {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .trilha-etapa.lider .trilha-coluna.com-gente .trilha-bola {
-  border-color: var(--texto);
-  color: var(--texto);
+  border-color: #fff;
+  color: #fff;
 }
 .trilha-nome {
   text-align: center;
@@ -1408,7 +1398,7 @@ button.chip:hover {
   margin-top: 10px;
 }
 .extra-card {
-  background: #fff;
+  background: #242528;
   border: 1px solid var(--borda);
   border-radius: 12px;
   padding: 10px 12px;
@@ -1442,12 +1432,12 @@ button.chip:hover {
   margin-top: 14px;
   border-radius: var(--raio);
   padding: 18px 20px;
-  border: 1.5px dashed var(--borda-forte);
-  background: var(--superficie-2);
+  border: 1.5px dashed #404144;
+  background: #232427;
 }
 .resposta-lider.chegou {
   border: 1.5px solid var(--verde);
-  background: rgba(27, 58, 122, 0.07);
+  background: rgba(61, 184, 118, 0.07);
   animation: chegar 0.5s ease both;
 }
 .resposta-lider small {
@@ -1489,9 +1479,9 @@ button.chip:hover {
   gap: 8px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: var(--acento-fundo);
-  border: 1px solid rgba(27, 58, 122, 0.5);
-  box-shadow: 0 12px 32px rgba(21, 27, 44, 0.18);
+  background: #1b2f24;
+  border: 1px solid rgba(61, 184, 118, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
   color: var(--texto);
   font-size: 15px;
 }
@@ -1522,7 +1512,7 @@ button.chip:hover {
 .contagem-avanco-barra {
   height: 4px;
   border-radius: 999px;
-  background: rgba(21, 27, 44, 0.12);
+  background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
 .contagem-avanco-barra span {
@@ -1563,8 +1553,8 @@ button.chip:hover {
   gap: 12px;
   padding: 16px;
   border-radius: 16px;
-  border: 1.5px solid var(--borda-forte);
-  background: #fff;
+  border: 1.5px solid #3d3e41;
+  background: #242528;
   color: var(--texto);
   font: 600 17px var(--fonte);
   text-align: left;
@@ -1574,7 +1564,7 @@ button.chip:hover {
     background 0.15s;
 }
 .opcao-final:hover {
-  border-color: var(--texto-3);
+  border-color: #505154;
 }
 .opcao-final.ativa {
   border-color: var(--verde);
@@ -1584,7 +1574,7 @@ button.chip:hover {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid var(--texto-3);
+  border: 2px solid #58595c;
   flex: none;
   display: grid;
   place-items: center;
@@ -1655,15 +1645,15 @@ button.chip:hover {
 .rf-sim_80 {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .rf-metade {
   border-color: var(--verde);
   color: var(--verde);
 }
 .rf-menos_metade {
-  border-color: var(--texto-3);
-  color: var(--texto);
+  border-color: #5c5d60;
+  color: #d0d0d0;
 }
 
 /* ------------------------------------------------------------------ perfil */
@@ -1713,8 +1703,8 @@ button.chip:hover {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: var(--superficie-2);
-  border: 1px solid var(--borda);
+  background: #252629;
+  border: 1px solid #323336;
   border-radius: 12px;
 }
 .lista-finais li > span:first-child {
@@ -1786,10 +1776,10 @@ button.chip:hover {
   align-items: center;
   gap: 14px;
   padding: 12px 20px;
-  background: rgba(21, 27, 44, 0.22);
+  background: rgba(28, 29, 32, 0.88);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid #2e2f32;
 }
 .painel-marca {
   flex: 1;
@@ -1812,7 +1802,7 @@ button.chip:hover {
   gap: 8px;
   overflow-x: auto;
   padding: 12px 20px;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid #2c2d30;
   scrollbar-width: none;
 }
 .abas::-webkit-scrollbar {
@@ -1824,7 +1814,7 @@ button.chip:hover {
   gap: 8px;
   padding: 9px 16px;
   border-radius: 999px;
-  border: 1.5px solid var(--borda);
+  border: 1.5px solid #37383b;
   background: none;
   color: var(--texto-2);
   font: 600 14px var(--fonte);
@@ -1853,7 +1843,7 @@ button.chip:hover {
   flex-wrap: wrap;
   padding: 16px 18px 16px 24px;
   border-radius: 18px;
-  background: var(--superficie-2);
+  background: #26272a;
   border: 1px solid var(--borda);
   margin-bottom: 16px;
   overflow: hidden;
@@ -1888,7 +1878,7 @@ button.chip:hover {
 }
 .escolhendo {
   padding: 14px 16px;
-  border: 1px dashed var(--borda-forte);
+  border: 1px dashed #3d3e41;
   border-radius: 16px;
   margin-bottom: 16px;
   display: flex;
@@ -1931,7 +1921,7 @@ button.chip:hover {
   margin-left: auto;
   color: var(--texto-2);
   font-size: 13px;
-  border: 1px solid var(--borda-forte);
+  border: 1px solid #3b3c3f;
   border-radius: 999px;
   padding: 4px 11px;
   white-space: nowrap;
@@ -2114,11 +2104,11 @@ button.chip:hover {
 .pergunta-vivo {
   border: 1px solid var(--borda);
   border-radius: 16px;
-  background: var(--superficie-2);
+  background: #252629;
   overflow: hidden;
 }
 .pergunta-vivo.com-gente {
-  border-color: var(--borda);
+  border-color: #424346;
 }
 .pergunta-vivo.agora {
   border-color: var(--verde);
@@ -2152,7 +2142,7 @@ button.chip:hover {
 .pergunta-vivo.enviada .pergunta-vivo-numero {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .pergunta-vivo-textos {
   flex: 1;
@@ -2171,7 +2161,7 @@ button.chip:hover {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #fff;
+  color: #1c1d20;
   background: var(--verde);
   border-radius: 999px;
   padding: 2px 8px;
@@ -2224,7 +2214,7 @@ button.chip:hover {
   padding: 12px 14px;
   border: 1px solid var(--borda);
   border-radius: 16px;
-  background: var(--superficie-2);
+  background: #252629;
   color: var(--texto-2);
   font-size: 14px;
 }
@@ -2240,7 +2230,7 @@ button.chip:hover {
 .cada-membro {
   border: 1px solid var(--borda);
   border-radius: 18px;
-  background: var(--superficie-2);
+  background: #26272a;
   padding: 0 14px;
 }
 .cada-membro > summary {
@@ -2310,7 +2300,7 @@ button.chip:hover {
 
 .caixa-enviar {
   border: 1px solid var(--borda);
-  background: #fff;
+  background: #242528;
   border-radius: 16px;
   padding: 14px;
   display: flex;
@@ -2329,11 +2319,11 @@ button.chip:hover {
   padding: 12px 0 0;
 }
 .caixa-enviar.com-espera {
-  border-color: var(--borda-forte);
+  border-color: #454649;
   box-shadow: inset 4px 0 0 var(--verde);
 }
 .caixa-enviar.enviada {
-  border-color: rgba(27, 58, 122, 0.45);
+  border-color: rgba(61, 184, 118, 0.45);
 }
 .caixa-enviar-topo {
   display: flex;
@@ -2391,15 +2381,15 @@ button.chip:hover {
   gap: 12px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: var(--superficie-2);
-  border: 1px solid var(--borda);
+  background: #252629;
+  border: 1px solid #323336;
   color: inherit;
   text-align: left;
   cursor: pointer;
   font: inherit;
 }
 .linha-membro:hover {
-  border-color: var(--borda);
+  border-color: #424346;
 }
 .linha-membro-info {
   flex: 1;
@@ -2438,25 +2428,25 @@ button.chip:hover {
   border-radius: 999px;
   padding: 3px 10px;
   white-space: nowrap;
-  border: 1.5px solid var(--borda-forte);
+  border: 1.5px solid #404144;
   color: var(--texto-2);
 }
 .status-esperando {
-  border-color: var(--texto-3);
-  color: var(--texto);
+  border-color: #58595c;
+  color: #e6e6e6;
 }
 .status-liberada {
   border-color: var(--verde);
   color: var(--verde);
 }
 .status-final {
-  border-color: var(--texto);
-  color: var(--texto);
+  border-color: #fff;
+  color: #fff;
 }
 .status-terminou {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .status-escolhendo {
   color: var(--texto-3);
@@ -2468,7 +2458,7 @@ button.chip:hover {
 .grupo-respostas {
   border: 1px solid var(--borda);
   border-radius: 18px;
-  background: var(--superficie-2);
+  background: #26272a;
   margin-bottom: 12px;
   overflow: hidden;
 }
@@ -2555,7 +2545,7 @@ button.chip:hover {
   padding: 14px;
   border: 1px solid var(--borda);
   border-radius: 14px;
-  background: #fff;
+  background: #242528;
 }
 .form-senha h4 {
   margin: 0;
@@ -2579,7 +2569,7 @@ button.chip:hover {
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid #2e2f32;
 }
 .lista-remover li > span:not(.personagem) {
   flex: 1;
@@ -2597,10 +2587,10 @@ button.chip:hover {
 .editor-ponto {
   border: 1px solid var(--borda);
   border-radius: 16px;
-  background: var(--superficie-2);
+  background: #26272a;
 }
 .editor-ponto {
-  background: var(--superficie-2);
+  background: #222326;
 }
 .editor-etapa > summary,
 .editor-ponto > summary {
@@ -2610,7 +2600,7 @@ button.chip:hover {
   gap: 10px;
   padding: 14px 16px;
   cursor: pointer;
-  --fundo-icone: #0e0e0e;
+  --fundo-icone: #26272a;
 }
 .editor-etapa > summary::-webkit-details-marker,
 .editor-ponto > summary::-webkit-details-marker {
@@ -2626,7 +2616,7 @@ button.chip:hover {
   height: 28px;
   border-radius: 50%;
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -2715,7 +2705,7 @@ button.chip:hover {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(21, 27, 44, 0.17);
+  background: rgba(28, 29, 32, 0.66);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -2730,7 +2720,7 @@ button.chip:hover {
   max-height: 92vh;
   max-height: 92dvh;
   background: var(--superficie);
-  border: 1px solid var(--borda);
+  border: 1px solid #38393c;
   border-bottom: 0;
   border-radius: 26px 26px 0 0;
   position: relative;
@@ -2755,7 +2745,7 @@ button.chip:hover {
   width: 44px;
   height: 5px;
   border-radius: 9px;
-  background: var(--borda-forte);
+  background: #454649;
 }
 .folha-fechar {
   position: absolute;
@@ -2781,7 +2771,7 @@ button.chip:hover {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(21, 27, 44, 0.19);
+  background: rgba(28, 29, 32, 0.72);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -2796,7 +2786,7 @@ button.chip:hover {
   max-height: 90vh;
   overflow-y: auto;
   background: var(--superficie);
-  border: 1px solid var(--borda-forte);
+  border: 1px solid #3b3c3f;
   border-radius: 24px;
   padding: 24px 22px 20px;
   position: relative;
@@ -2863,11 +2853,11 @@ button.chip:hover {
   max-width: 520px;
   padding: 12px 16px;
   border-radius: 16px;
-  background: var(--superficie-3);
-  border: 1px solid var(--borda);
+  background: #2e2f32;
+  border: 1px solid #424346;
   color: var(--texto);
   font-size: 15px;
-  box-shadow: 0 12px 34px rgba(21, 27, 44, 0.18);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
   animation: subir 0.25s ease both;
 }
 .aviso.ok {
@@ -2934,7 +2924,7 @@ button.chip:hover {
 .tabela td {
   text-align: left;
   padding: 9px 8px;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid #343538;
   vertical-align: top;
 }
 .tabela th {
@@ -2959,7 +2949,7 @@ button.chip:hover {
 .barra {
   height: 8px;
   border-radius: 9px;
-  background: var(--superficie-3);
+  background: #343538;
   overflow: hidden;
 }
 .barra span {
@@ -3014,7 +3004,7 @@ button.chip:hover {
   }
   .folha {
     border-radius: 26px;
-    border-bottom: 1px solid var(--borda);
+    border-bottom: 1px solid #38393c;
   }
   .hero-caminho {
     min-height: 240px;
@@ -3104,18 +3094,18 @@ button.chip:hover {
   100% {
     opacity: 1;
     transform: none;
-    box-shadow: 0 0 0 0 rgba(27, 58, 122, 0);
+    box-shadow: 0 0 0 0 rgba(61, 184, 118, 0);
   }
 }
 @keyframes pulso {
   0% {
-    box-shadow: 0 0 0 0 rgba(27, 58, 122, 0.55);
+    box-shadow: 0 0 0 0 rgba(61, 184, 118, 0.55);
   }
   70% {
-    box-shadow: 0 0 0 10px rgba(27, 58, 122, 0);
+    box-shadow: 0 0 0 10px rgba(61, 184, 118, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(27, 58, 122, 0);
+    box-shadow: 0 0 0 0 rgba(61, 184, 118, 0);
   }
 }
 @keyframes aparecer {
@@ -3205,7 +3195,7 @@ button.chip:hover {
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -3223,8 +3213,8 @@ button.chip:hover {
   width: 100%;
   padding: 14px 16px;
   border-radius: 16px;
-  border: 1.5px solid var(--borda-forte);
-  background: var(--superficie-2);
+  border: 1.5px solid #3b3c3f;
+  background: #252629;
   color: var(--texto);
   font: 500 16px var(--fonte);
   text-align: left;
@@ -3247,7 +3237,7 @@ button.chip:hover {
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: var(--superficie-3);
+  background: #303134;
   color: var(--texto);
   font-weight: 700;
   font-size: 14px;
@@ -3263,11 +3253,11 @@ button.chip:hover {
 .alternativa.escolhida .alternativa-letra,
 .alternativa.certa .alternativa-letra {
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .alternativa.certa {
   border-color: var(--verde);
-  background: rgba(27, 58, 122, 0.14);
+  background: rgba(61, 184, 118, 0.14);
 }
 .alternativa svg {
   flex: none;
@@ -3276,7 +3266,7 @@ button.chip:hover {
   color: var(--verde);
 }
 .alternativa.errada {
-  border-color: #e8b4b4;
+  border-color: #742e2e;
   background: rgba(255, 90, 90, 0.08);
 }
 .alternativa.errada svg {
@@ -3317,11 +3307,11 @@ button.chip:hover {
 }
 .resultado-pergunta.acertou {
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
   font-size: 18px;
 }
 .resultado-pergunta.errou {
-  border: 1px solid var(--borda-forte);
+  border: 1px solid #404144;
   color: var(--texto-2);
 }
 
@@ -3349,17 +3339,17 @@ button.chip:hover {
   gap: 10px;
   padding: 8px 10px;
   border-radius: 12px;
-  border: 1px solid var(--borda);
-  background: var(--superficie-2);
+  border: 1px solid #37383b;
+  background: #27282b;
   font-size: 14px;
 }
 .opcoes-lider li.certa {
-  border-color: rgba(27, 58, 122, 0.55);
+  border-color: rgba(61, 184, 118, 0.55);
   background: var(--verde-fundo);
 }
 .opcoes-lider li.certa .alternativa-letra {
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .opcoes-lider li > svg {
   color: var(--verde);
@@ -3392,7 +3382,7 @@ button.chip:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #8f5a00;
+  color: #ffcf66;
   font-size: 13px;
 }
 .respostas-livres {
@@ -3409,8 +3399,8 @@ button.chip:hover {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1px solid var(--borda);
-  background: var(--superficie-2);
+  border: 1px solid #3a3b3e;
+  background: #252629;
 }
 .respostas-livres li.vazia {
   color: var(--texto-3);
@@ -3430,7 +3420,7 @@ button.chip:hover {
 }
 .resposta-livre-textos p {
   margin: 2px 0 0;
-  color: var(--texto);
+  color: #e6e6e6;
   white-space: pre-line;
   word-break: break-word;
 }
@@ -3442,11 +3432,11 @@ button.chip:hover {
 .botao-icone.ativo-ok {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .botao-icone.ativo-erro {
-  background: #fce6e6;
-  border-color: #e8b4b4;
+  background: #4f2727;
+  border-color: #742e2e;
   color: var(--perigo);
 }
 
@@ -3457,8 +3447,8 @@ button.chip:hover {
   gap: 8px;
   padding: 10px;
   border-radius: 12px;
-  background: var(--superficie-2);
-  border: 1px solid var(--borda);
+  background: #242528;
+  border: 1px solid #323336;
 }
 .pergunta-config {
   display: flex;
@@ -3516,7 +3506,7 @@ button.chip:hover {
 }
 .linha-opcao.certa .alternativa-letra {
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 .marcar-certa {
   display: inline-flex;
@@ -3524,8 +3514,8 @@ button.chip:hover {
   gap: 4px;
   padding: 7px 10px;
   border-radius: 10px;
-  border: 1.5px solid var(--borda-forte);
-  background: var(--superficie-2);
+  border: 1.5px solid #404144;
+  background: #252629;
   color: var(--texto-2);
   font: 700 13px var(--fonte);
   cursor: pointer;
@@ -3534,7 +3524,7 @@ button.chip:hover {
 .linha-opcao.certa .marcar-certa {
   border-color: var(--verde);
   background: var(--verde);
-  color: #fff;
+  color: #1c1d20;
 }
 @media (max-width: 520px) {
   .pergunta-config,
@@ -3564,8 +3554,8 @@ button.chip:hover {
   gap: 3px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--borda);
-  background: var(--superficie-2);
+  border: 1px solid #37383b;
+  background: #252629;
 }
 .lista-respostas-pergunta {
   color: var(--texto-3);
@@ -3593,7 +3583,7 @@ button.chip:hover {
 
 /* ================================================================== no jeito da Gestão da Célula */
 
-/* ------------------------------------------------------------------ casca: topo azul e abas embaixo */
+/* ------------------------------------------------------------------ casca: topo e abas embaixo */
 
 .casca {
   min-height: 100vh;
@@ -3609,8 +3599,11 @@ button.chip:hover {
   align-items: center;
   gap: 6px;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px 8px;
-  background: var(--marinho);
-  color: #fff;
+  background: rgba(40, 41, 44, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--borda);
+  color: var(--texto);
 }
 
 .topo-voltar {
@@ -3622,12 +3615,12 @@ button.chip:hover {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #fff;
+  color: var(--texto);
   cursor: pointer;
 }
 
 .topo-voltar:active {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .topo-marca {
@@ -3639,8 +3632,8 @@ button.chip:hover {
   padding: 4px 0;
   border: 0;
   background: none;
-  color: #fff;
-  font: 650 17px var(--fonte);
+  color: var(--texto);
+  font: 600 17px var(--fonte);
   letter-spacing: -0.01em;
   text-align: left;
   cursor: pointer;
@@ -3653,7 +3646,7 @@ button.chip:hover {
 .topo-marca .icone-marca {
   flex: none;
   border-radius: 9px;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 1px var(--borda-forte);
 }
 
 .topo-marca > span {
@@ -3669,31 +3662,13 @@ button.chip:hover {
   flex: none;
 }
 
-.topo .status-conexao.compacto {
-  background: #8a90a0;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
-}
-
-.topo .status-conexao.compacto.ok {
-  background: #4fd18b;
-}
-
-.topo .pontos-pilula {
-  border-color: rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.topo .pontos-pilula b {
-  color: #fff;
-}
-
 .topo-selo {
   font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 99px;
-  background: var(--sol);
-  color: var(--marinho);
+  background: var(--verde);
+  color: var(--fundo);
 }
 
 .topo-perfil {
@@ -3703,11 +3678,7 @@ button.chip:hover {
   background: transparent;
   padding: 2px;
   cursor: pointer;
-  color: #fff;
-}
-
-.topo-perfil .personagem-figura {
-  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.7));
+  color: var(--texto);
 }
 
 .avatar-icone {
@@ -3716,9 +3687,9 @@ button.chip:hover {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  background: var(--superficie-3);
+  color: var(--texto-2);
+  box-shadow: 0 0 0 1px var(--borda-forte);
 }
 
 .topo-botao {
@@ -3728,12 +3699,16 @@ button.chip:hover {
   min-height: 34px;
   padding: 0 12px;
   border-radius: 99px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  border: 1px solid var(--verde);
+  background: transparent;
+  color: var(--verde);
   font: 600 13.5px var(--fonte);
   cursor: pointer;
   white-space: nowrap;
+}
+
+.topo-botao:active {
+  background: var(--verde-fundo);
 }
 
 .barra-abas {
@@ -3745,7 +3720,7 @@ button.chip:hover {
   display: grid;
   height: calc(var(--abas) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(40, 41, 44, 0.97);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-top: 1px solid var(--borda);
@@ -3768,8 +3743,8 @@ button.chip:hover {
 }
 
 .barra-aba.ativa {
-  color: var(--marinho);
-  font-weight: 650;
+  color: var(--verde);
+  font-weight: 600;
 }
 
 .barra-aba-icone {
@@ -3784,8 +3759,8 @@ button.chip:hover {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--sol);
-  box-shadow: 0 0 0 2px #fff;
+  background: var(--verde);
+  box-shadow: 0 0 0 2px #28292c;
 }
 
 /* título de cada tela */
@@ -3803,10 +3778,9 @@ button.chip:hover {
   width: 38px;
   height: 38px;
   flex: none;
-  border: 0;
+  border: 1px solid var(--borda);
   border-radius: 50%;
   background: var(--superficie);
-  box-shadow: var(--sombra);
   color: var(--texto);
   cursor: pointer;
 }
@@ -3820,7 +3794,8 @@ button.chip:hover {
   margin: 0;
   font-size: 24px;
   line-height: 1.15;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--texto);
 }
 
@@ -3854,93 +3829,50 @@ button.chip:hover {
 /* ------------------------------------------------------------------ página inicial */
 
 .entrada {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
   overflow: visible;
-  background:
-    radial-gradient(1200px 420px at 50% -120px, #dfe7fb 0%, rgba(223, 231, 251, 0) 70%),
-    var(--fundo);
 }
 
 .entrada-topo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
   max-width: 520px;
-  margin: 0 auto;
   padding: calc(20px + env(safe-area-inset-top)) 18px 6px;
 }
 
 .entrada-conteudo {
-  flex: 1;
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
   padding: 14px 18px 24px;
-  display: flex;
-  flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
   gap: 18px;
 }
 
+/* o cartão de cima com as faixas, igual ao do caminho */
 .entrada-heroi {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px 4px 2px;
-  text-align: center;
+  margin: 0;
+  min-height: 200px;
 }
 
 .entrada-heroi h1 {
-  margin: 0;
   font-size: 30px;
-  line-height: 1.12;
+  line-height: 1.05;
   letter-spacing: -0.02em;
-  color: var(--marinho);
-  font-weight: 700;
+}
+
+/* as faixas verdes ficam no canto direito e o texto não passa por cima delas */
+.entrada-heroi .faixas.compacto .faixa.v1 {
+  right: 9%;
+}
+
+.entrada-heroi .faixas.compacto .faixa.v2 {
+  right: 1%;
 }
 
 .entrada-heroi p {
-  margin: 0;
-  color: var(--texto-2);
-  font-size: 16.5px;
-}
-
-.marca {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.01em;
-  color: var(--marinho);
-  line-height: 1.1;
-}
-
-.marca.pequena {
-  font-size: 16px;
-}
-
-.marca .icone-marca {
-  flex: none;
-}
-
-.mini-titulo {
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--texto-2);
-  font-weight: 650;
-  margin: 0 0 8px;
+  max-width: 80%;
 }
 
 .salas-salvas {
-  width: 100%;
   max-width: none;
 }
 
@@ -3948,47 +3880,6 @@ button.chip:hover {
   display: block;
   padding: 0;
   background: none;
-}
-
-.sala-salva {
-  padding: 14px 16px;
-  border-radius: 16px;
-  border: 1px solid var(--borda);
-  background: var(--superficie);
-  box-shadow: var(--sombra);
-  gap: 14px;
-}
-
-.sala-salva:hover {
-  border-color: var(--borda-forte);
-}
-
-.sala-salva-icone {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--verde-fundo);
-  color: var(--marinho);
-}
-
-.sala-salva > svg {
-  color: var(--texto-2);
-}
-
-.sala-salva.destaque {
-  background: linear-gradient(150deg, var(--marinho) 0%, #1b3a7a 100%);
-  border-color: transparent;
-  color: #fff;
-}
-
-.sala-salva.destaque .sala-salva-icone {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--sol);
-}
-
-.sala-salva.destaque .sala-salva-textos small,
-.sala-salva.destaque > svg {
-  color: rgba(255, 255, 255, 0.78);
 }
 
 .recursos {
@@ -4005,12 +3896,13 @@ button.chip:hover {
 
 .recurso > svg {
   flex: none;
-  color: #1b3a7a;
+  color: var(--verde);
   margin-top: 2px;
 }
 
 .recurso strong {
   font-size: 15px;
+  font-weight: 600;
 }
 
 .recurso p {
@@ -4026,16 +3918,10 @@ button.chip:hover {
   -webkit-backdrop-filter: none;
 }
 
-.entrada-cartao h2 svg {
-  color: #1b3a7a;
-}
-
 .entrada-rodape {
   flex-direction: column;
   gap: 6px;
   padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
-  color: var(--texto-3);
-  font-size: 13px;
   text-align: center;
 }
 
@@ -4051,175 +3937,21 @@ button.chip:hover {
   margin-top: 12px;
 }
 
-.link {
-  color: #1b3a7a;
+/* ------------------------------------------------------------------ perfil como tela */
+
+.perfil-tela {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* ------------------------------------------------------------------ peças no visual claro */
-
-.cartao {
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.botao {
-  border-radius: 12px;
-  border-width: 1px;
-  min-height: 46px;
-}
-
-.botao.pequeno {
-  min-height: 38px;
-  border-radius: 10px;
-}
-
-.botao.contorno {
-  border-color: var(--borda-forte);
-  background: var(--superficie);
-}
-
-.botao.contorno:hover:not(:disabled) {
-  border-color: #1b3a7a;
-  background: var(--verde-fundo);
-}
-
-.botao.perigo {
-  color: #fff;
-}
-
-.status-conexao.ok {
-  color: var(--certo);
-  border-color: var(--certo-borda);
-}
-
-.cor {
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1.5px var(--borda-forte);
-}
-
-.cor.ativa {
-  box-shadow:
-    0 0 0 2px var(--marinho),
-    0 0 0 6px var(--verde-brilho);
-}
-
-.personagem-figura circle,
-.personagem-figura path {
-  stroke: rgba(21, 27, 44, 0.28);
-  stroke-width: 1.1;
-}
-
-.personagem.voce .personagem-figura::after {
-  background: radial-gradient(ellipse at center, rgba(255, 182, 72, 0.9), rgba(255, 182, 72, 0) 70%);
-}
-
-.personagem-online {
-  background: #2fb36d;
-  border-color: #fff;
-}
-
-.personagem-feito {
-  background: var(--certo);
-  border-color: #fff;
-}
-
-.personagem.voce .personagem-rotulo {
-  color: var(--marinho);
-}
-
-.aviso {
-  background: var(--marinho);
-  border-color: transparent;
-  color: #fff;
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(11, 18, 36, 0.18);
-}
-
-.aviso.erro {
-  background: var(--perigo);
-}
-
-.aviso.ok {
-  background: var(--marinho);
-}
-
-.erro {
-  color: var(--perigo);
-}
-
-/* caminho: o cartão de cima fica como o destaque da Gestão */
-.hero-caminho {
-  margin: 16px 0 8px;
-  min-height: 0;
-  border: 0;
-  border-radius: 18px;
-  background: linear-gradient(150deg, var(--marinho) 0%, #1b3a7a 100%);
-  color: #fff;
-  box-shadow: var(--sombra);
-}
-
-.hero-caminho-conteudo {
-  background: none;
-  padding: 22px 20px;
-}
-
-.hero-caminho small {
-  color: var(--sol);
-}
-
-.hero-caminho h1 {
-  color: #fff;
-  font-size: 24px;
-}
-
-.hero-caminho p {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.hero-caminho .botao.primario {
-  background: var(--sol);
-  border-color: var(--sol);
-  color: var(--marinho);
-}
-
-/* cabeçalho da etapa (o título da tela, com a seta) */
-.cabecalho-etapa {
-  margin: 16px 0 12px;
-  padding: 0;
-  background: none;
-  border: 0;
-  position: static;
-}
-
-.cabecalho-etapa .botao-icone {
-  border: 0;
-  background: var(--superficie);
-  box-shadow: var(--sombra);
-}
-
-.cabecalho-etapa-textos small {
-  color: var(--texto-2);
-}
-
-.cabecalho-etapa-textos strong {
-  font-size: 22px;
-}
-
-/* perfil como tela */
 .perfil-tela .perfil-topo,
 .perfil-tela .perfil-form,
 .perfil-tela section {
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
-  box-shadow: var(--sombra);
   padding: 16px;
-}
-
-.perfil-tela {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .perfil-tela .mini-titulo {
@@ -4233,40 +3965,4 @@ button.chip:hover {
 
 .avisos {
   bottom: calc(var(--abas) + 14px + env(safe-area-inset-bottom));
-}
-
-/* resposta certa em verde (a cor de "acertou"), o resto segue o azul-marinho */
-.alternativa.certa {
-  border-color: var(--certo-borda);
-  background: var(--certo-fundo);
-}
-.alternativa.certa .alternativa-letra,
-.opcoes-lider li.certa .alternativa-letra,
-.linha-opcao.certa .alternativa-letra,
-.barra-opcao.certa .barra-opcao-letra {
-  background: var(--certo);
-  color: #fff;
-}
-.alternativa.certa svg {
-  color: var(--certo);
-}
-.resultado-pergunta.acertou {
-  background: var(--certo);
-  color: #fff;
-}
-.barra-opcao.certa {
-  border-color: var(--certo-borda);
-}
-.barra-opcao.certa::before {
-  background: rgba(23, 120, 77, 0.16);
-}
-.respostas-livres li.certa,
-.opcoes-lider li.certa {
-  border-color: var(--certo-borda);
-  background: var(--certo-fundo);
-}
-.linha-opcao.certa .marcar-certa {
-  border-color: var(--certo);
-  background: var(--certo);
-  color: #fff;
 }

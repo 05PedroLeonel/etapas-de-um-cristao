@@ -1,16 +1,31 @@
-// Identidade visual (no jeito da Gestão da Célula): o ícone dos degraus, a marca com o nome e o sinal
-// de conexão com os relays.
+// Identidade visual no estilo da Central (no tom cinza-escuro e verde suave): fundo com textura de pontos,
+// faixas diagonais e duas faixas verdes; o ícone do site (o mesmo do favicon) e o sinal de conexão com os relays.
 import { Wifi, WifiOff } from "lucide-react";
 import { useMotor, useVersao } from "./contexto";
 
-/** Ícone do site: três degraus subindo (as etapas), no quadrado azul-marinho. */
+/** Fundo decorativo com faixas diagonais (vai atrás do conteúdo, sem interação). */
+export function Faixas({ compacto }: { compacto?: boolean }) {
+  return (
+    <div className={`faixas ${compacto ? "compacto" : ""}`} aria-hidden="true">
+      <span className="faixa preta f1" />
+      <span className="faixa preta f2" />
+      <span className="faixa preta f3" />
+      <span className="faixa preta f4" />
+      <span className="faixa preta f5" />
+      <span className="faixa verde v1" />
+      <span className="faixa verde v2" />
+    </div>
+  );
+}
+
+/** Ícone do site (o mesmo do favicon): a faixa verde e o discípulo. */
 export function IconeMarca({ tamanho = 40 }: { tamanho?: number }) {
   return (
     <svg viewBox="0 0 64 64" width={tamanho} height={tamanho} aria-hidden className="icone-marca">
-      <rect width="64" height="64" rx="16" fill="#0b1f4a" />
-      <rect x="12" y="38" width="12" height="14" rx="3" fill="#fff" />
-      <rect x="26" y="28" width="12" height="24" rx="3" fill="#ffb648" />
-      <rect x="40" y="16" width="12" height="36" rx="3" fill="#ffb648" />
+      <rect width="64" height="64" rx="16" fill="#1c1d20" />
+      <path d="M14 -4 30 -4 14 68 -2 68Z" fill="#3db876" transform="translate(8 0)" />
+      <circle cx="40" cy="22" r="7" fill="#fff" />
+      <path d="M27 52c0-10 6-17 13-17s13 7 13 17z" fill="#fff" />
     </svg>
   );
 }
@@ -18,8 +33,8 @@ export function IconeMarca({ tamanho = 40 }: { tamanho?: number }) {
 export function Marca({ pequena }: { pequena?: boolean }) {
   return (
     <span className={`marca ${pequena ? "pequena" : ""}`} aria-label="Etapas de um Cristão">
-      <IconeMarca tamanho={pequena ? 30 : 40} />
-      <span>Etapas de um Cristão</span>
+      <span className="marca-ponto" aria-hidden="true" />
+      etapas
     </span>
   );
 }

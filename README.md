@@ -15,9 +15,9 @@ transformação, amadurecimento e uma vida que reflete Cristo nos detalhes do co
 
 ## Navegação
 
-O visual e a navegação são os mesmos da **Gestão da Célula**: fundo claro, azul-marinho e destaque em amarelo.
+A navegação é a mesma da **Gestão da Célula**. O visual continua no estilo da Central, em cinza-escuro com verde suave.
 
-- **Topo azul-marinho**: a seta **‹** volta para a página inicial do site; o **nome da sala** volta para o início
+- **Topo**: a seta **‹** volta para a página inicial do site; o **nome da sala** volta para o início
   da sala; no canto ficam a conexão, os pontos e o **perfil** (no painel, o selo "Líder" e a coroa para Ajustes).
 - **Abas embaixo**: o membro tem **Caminho**, **Minha etapa** e **Perfil**; o líder tem **Ao vivo**,
   **Respostas**, **Membros**, **Conteúdo** e **Ajustes**.
@@ -165,7 +165,7 @@ O comando mostra o token do link. **Não** coloque o token no repositório: ele 
 
 ## Licença
 
-MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC).
+MIT. Fonte Outfit (SIL Open Font License), ícones Lucide (ISC). Visual inspirado na identidade da Central.
 
 ## Página inicial
 

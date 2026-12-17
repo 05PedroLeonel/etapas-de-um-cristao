@@ -7,6 +7,7 @@ import { passosDaEtapa, type VisaoMembro } from "../lib/visao";
 import { Folha, Personagem, primeiroNome } from "../ui/comum";
 import { tocar } from "../ui/efeitos";
 import { IconeEtapa, IconePonto } from "../ui/icones";
+import { Faixas } from "../ui/marca";
 
 const MAX_NA_PARADA = 8;
 
@@ -37,6 +38,7 @@ export function Caminho({
   return (
     <div className="caminho-tela">
       <section className="hero-caminho">
+        <Faixas compacto />
         <div className="hero-caminho-conteudo">
           <small>
             OLÁ, {primeiroNome(visao.nome).toUpperCase()}

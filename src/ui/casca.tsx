@@ -1,4 +1,4 @@
-// Casca no jeito da Gestão da Célula: topo azul com a seta ‹ (volta para a página inicial), o nome da
+// Casca no jeito da Gestão da Célula: topo com a seta ‹ (volta para a página inicial), o nome da
 // sala (leva ao início) e o perfil no canto; abas embaixo; título de cada tela.
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";

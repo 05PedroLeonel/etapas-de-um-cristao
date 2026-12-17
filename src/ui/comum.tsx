@@ -14,17 +14,27 @@ import { createPortal } from "react-dom";
 import { referenciaCompleta } from "../lib/biblia";
 import { tocar } from "./efeitos";
 
-/** Cores dos personagens (no visual claro): azul-marinho e sol primeiro, depois tons para diferenciar. */
+/** Cores dos personagens: verde, branco e cinzas primeiro (a cara da Central), depois tons para diferenciar. */
 export const CORES_PERSONAGEM = [
-  "#0B1F4A",
-  "#FFB648",
-  "#17A865",
-  "#3B82F6",
-  "#FF7A59",
-  "#8B5CF6",
-  "#EC4899",
+  "#3DB876",
+  "#FFFFFF",
   "#9E9E9E",
+  "#94DBB5",
+  "#5FD3E8",
+  "#FFD166",
+  "#FF8A65",
+  "#B39DDB",
 ];
+
+/** Cores já guardadas nas salas que mudaram de tom (o verde neon antigo e o azul-marinho de um teste). */
+const CORES_ANTIGAS: Record<string, string> = {
+  "#00E067": "#3DB876",
+  "#7DFFB6": "#94DBB5",
+  "#0B1F4A": "#3DB876",
+};
+
+/** A cor que aparece na tela (troca as cores antigas pelas novas, sem mexer no que está guardado). */
+export const corVisivel = (cor: string): string => CORES_ANTIGAS[cor.toUpperCase()] ?? cor;
 
 export function iniciais(nome: string): string {
   const p = nome.trim().split(/\s+/).filter(Boolean);
@@ -73,6 +83,7 @@ export function Personagem({
   className?: string;
 }) {
   const inicial = [...nome.trim()][0]?.toUpperCase() ?? "?";
+  cor = corVisivel(cor);
   return (
     <span
       className={`personagem ${voce ? "voce" : ""} ${className}`}
