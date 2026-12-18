@@ -81,6 +81,10 @@ export interface DocsMembro {
 
 const LIMITE_RECEBIDO = 200_000;
 const ONLINE_MS = 40_000;
+/** Em sala grande o aviso vai a cada 30 s (num relay por vez): quem está online demora um pouco mais para "sair". */
+const ONLINE_MS_SALA_GRANDE = 75_000;
+/** Até quantas pessoas na sala todo mundo vê quem está online (acima disso, só os líderes). */
+const PRESENCA_PARA_TODOS_ATE = 40;
 
 export class Motor {
   readonly celula: Celula;
@@ -96,6 +100,9 @@ export class Motor {
   versao = 0;
   /** muda só quando algum documento muda */
   versaoDocs = 0;
+  private presencaTodos = true;
+  private salaGrande = false;
+  private rodadaPresenca = 0;
 
   private readonly chaveCel: CryptoKey;
   private readonly urls: string[];
@@ -175,6 +182,7 @@ export class Motor {
     this.timerNotificar = setTimeout(() => {
       this.timerNotificar = null;
       this.ultimaNotificacao = Date.now();
+      this.ajustarPresenca();
       this.versao++;
       for (const f of this.ouvintes) f();
     }, espera);
@@ -315,7 +323,7 @@ export class Motor {
   private aoVisibilidade = () => {
     if (document.visibilityState === "visible") {
       this.relay?.reconectarJa();
-      void this.publicarPresenca();
+      void this.publicarPresenca(true);
     } else {
       this.salvarAgora();
       this.enviarSaida();
@@ -332,11 +340,15 @@ export class Motor {
   private inscricoes(): string[] {
     const t = this.t;
     if (this.papel === "lider") return [`${t.base}/#`];
-    const lista = [t.cfg, t.cont, t.aprov, `${t.base}/perfil/+`, `${t.base}/lib/+`, t.pres];
+    const lista = [t.cfg, t.cont, t.aprov, `${t.base}/perfil/+`, `${t.base}/lib/+`];
     if (this.papel === "jogador" && this.eu) {
       const p = this.eu.pid;
       lista.push(t.priv(p), `${t.base}/resp/${p}/+`, `${t.base}/lider/${p}/#`);
     }
+    // Quem está online: em sala grande, só os líderes recebem (com 200 pessoas seriam ~40 avisos por segundo em cada celular).
+    this.salaGrande = this.qtdPerfis() > PRESENCA_PARA_TODOS_ATE;
+    this.presencaTodos = !this.salaGrande;
+    if (this.presencaTodos) lista.push(t.pres);
     return lista;
   }
 
@@ -354,7 +366,7 @@ export class Motor {
     for (const t of [...(this.sujos[idx] ?? [])]) this.agendarReenvio(t, idx, 300 + Math.random() * 700);
     clearTimeout(this.timersAusentes[idx]);
     this.timersAusentes[idx] = setTimeout(() => this.verificarAusentes(idx), 7_000 + Math.random() * 5_000);
-    void this.publicarPresenca();
+    void this.publicarPresenca(true);
     this.publicarSala(idx);
   }
 
@@ -789,12 +801,25 @@ export class Motor {
     if (this.cargaSaida && this.relay) this.relay.publicar(this.t.pres, this.cargaSaida, { qos: 0 });
   }
 
-  private async publicarPresenca() {
+  private onlineMs(): number {
+    return this.salaGrande ? ONLINE_MS_SALA_GRANDE : ONLINE_MS;
+  }
+
+  private async publicarPresenca(sempre = false) {
     const id = this.idPresenca();
     if (!id || !this.relay) return;
+    // Sala grande: aviso a cada 30 s e num relay por vez (o líder recebe de todos; assim chegam 4x menos avisos).
+    const grande = this.salaGrande && !sempre;
+    const rodada = this.rodadaPresenca++;
+    if (grande && rodada % 2 === 1) return;
     const carga = await this.cargaPresenca(false);
-    if (!carga) return;
-    this.relay.publicar(this.t.pres, carga, { qos: 0 });
+    if (!carga || !this.relay) return;
+    let somente: number | undefined;
+    if (grande) {
+      const ligados = [...Array(this.relay.total).keys()].filter((i) => this.relay!.estaConectado(i));
+      if (ligados.length) somente = ligados[(rodada / 2) % ligados.length];
+    }
+    this.relay.publicar(this.t.pres, carga, { qos: 0, somente });
     if (this.relay.conectados() > 0) this.marcarOnline(id, this.papel === "lider" ? "l" : "j");
   }
 
@@ -806,7 +831,7 @@ export class Motor {
     const antes = this.online.get(id);
     const agora = Date.now();
     this.online.set(id, { t: agora, papel });
-    if (!antes || antes.t <= agora - ONLINE_MS || antes.papel !== papel) this.notificar();
+    if (!antes || antes.t <= agora - this.onlineMs() || antes.papel !== papel) this.notificar();
   }
 
   private async receberPresenca(carga: Uint8Array) {
@@ -829,7 +854,7 @@ export class Motor {
   }
 
   private varrerPresenca() {
-    const limite = Date.now() - ONLINE_MS;
+    const limite = Date.now() - this.onlineMs();
     let mudou = false;
     for (const [id, p] of this.online) {
       if (p.t < limite) {
@@ -842,12 +867,12 @@ export class Motor {
 
   estaOnline(id: string): boolean {
     const p = this.online.get(id);
-    return !!p && p.t > Date.now() - ONLINE_MS;
+    return !!p && p.t > Date.now() - this.onlineMs();
   }
 
   lideresOnline(): number {
     let n = 0;
-    for (const [, p] of this.online) if (p.papel === "l" && p.t > Date.now() - ONLINE_MS) n++;
+    for (const [, p] of this.online) if (p.papel === "l" && p.t > Date.now() - this.onlineMs()) n++;
     return n;
   }
 
@@ -1080,6 +1105,33 @@ export class Motor {
   }
 
   // ------------------------------------------------------------------ leitura
+
+  private qtdPerfis(): number {
+    const prefixo = `${this.t.base}/perfil/`;
+    let n = 0;
+    for (const t of this.docs.keys()) if (t.startsWith(prefixo)) n++;
+    return n;
+  }
+
+  /** O membro vê quem está online? (sempre para líderes; para membros, só em sala pequena) */
+  vePresenca(): boolean {
+    return this.papel === "lider" || this.presencaTodos;
+  }
+
+  /** Sala cresceu (ou diminuiu): o membro para (ou volta) de receber a presença de todo mundo. */
+  private ajustarPresenca() {
+    this.salaGrande = this.qtdPerfis() > PRESENCA_PARA_TODOS_ATE;
+    if (!this.relay || this.papel === "lider") return;
+    const todos = !this.salaGrande;
+    if (todos === this.presencaTodos) return;
+    this.presencaTodos = todos;
+    if (todos) this.relay.inscrever([this.t.pres]);
+    else {
+      this.relay.desinscrever([this.t.pres]);
+      const meu = this.idPresenca();
+      for (const id of [...this.online.keys()]) if (id !== meu) this.online.delete(id);
+    }
+  }
 
   doc(topico: string): Doc | undefined {
     return this.docs.get(topico);

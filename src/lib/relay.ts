@@ -77,6 +77,12 @@ export class Relay {
     for (const c of this.clientes) if (c.connected) c.subscribe(novos, { qos: 1 });
   }
 
+  desinscrever(topicos: string[]): void {
+    const sair = topicos.filter((t) => this.inscricoes.delete(t));
+    if (!sair.length) return;
+    for (const c of this.clientes) if (c.connected) c.unsubscribe(sair);
+  }
+
   /** Publica; devolve, por relay, se a mensagem foi entregue a um cliente conectado. */
   publicar(topico: string, carga: string, opcoes: { reter?: boolean; qos?: 0 | 1; somente?: number } = {}): boolean[] {
     return this.clientes.map((c, idx) => {

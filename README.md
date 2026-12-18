@@ -122,6 +122,9 @@ as mensagens, qualquer aparelho que tenha uma cópia reenvia sozinho.
   continuar em outro aparelho.
 - Sem servidor, não existe validação "no servidor": a proteção é criptográfica. Quem tem o link e conhece uma senha
   fraca de líder (um nome, por exemplo) consegue adivinhá-la offline. Por isso: senhas que ninguém da célula adivinhe.
+- **Testado com 200 pessoas** (200 aparelhos simulados, `tests/carga.integracao.ts`). Em sala com mais de 40 pessoas,
+  só os líderes recebem quem está online (aviso a cada 30 s, num relay por vez); os membros não, para não gastar
+  bateria e internet. Até 40 pessoas, todo mundo vê.
 
 ## Rodar no computador
 

@@ -94,7 +94,7 @@ export function Jogo() {
       </div>
     );
 
-  const online = (id: string) => m.estaOnline(id);
+  const online = (id: string) => m.vePresenca() && m.estaOnline(id);
   const etapa = visao.etapaId ? conteudo.etapa.get(visao.etapaId) : undefined;
   const aba: AbaMembro = nav.atual.t;
 
